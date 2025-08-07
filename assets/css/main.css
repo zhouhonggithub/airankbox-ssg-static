@@ -1,0 +1,386 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 防止FOUC（Flash of Unstyled Content）样式闪烁 */
+html {
+  /* 强制初始状态 */
+  background-color: #f3f4f6; /* gray-100 */
+  color: #111827; /* gray-900 */
+}
+
+html.dark {
+  background-color: #111827; /* gray-900 */
+  color: #f3f4f6; /* gray-100 */
+}
+
+/* 在Nuxt未完全加载前隐藏内容，防止样式闪烁 */
+#__nuxt {
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Nuxt完全加载后显示内容 */
+#__nuxt.nuxt-loading-finished,
+#__nuxt[data-nuxt-hydrated] {
+  opacity: 1;
+}
+
+@layer base {
+  body {
+    @apply bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100;
+    /* 确保平滑过渡 */
+    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+  }
+
+  #__nuxt {
+    @apply min-h-screen w-full;
+  }
+  
+  /* 防止内容在加载时闪烁 */
+  .page-content {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+  }
+  
+  .page-content.loaded,
+  #__nuxt[data-nuxt-hydrated] .page-content {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  
+  /* 确保SSR和CSR的一致性 */
+  .page-content > * {
+    transition: opacity 0.2s ease-in-out;
+  }
+  
+  /* 骨架屏样式 - 在内容加载前显示 */
+  .skeleton-loader {
+    opacity: 1;
+    transition: opacity 0.3s ease-in-out;
+  }
+  
+  .page-content.loaded .skeleton-loader {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium transition-colors;
+  }
+  .btn-primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700;
+  }
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-lg p-6;
+  }
+}
+
+/* 首页整体渐变背景 - 全局样式 */
+.home-page {
+  min-height: 100vh;
+  background: linear-gradient(
+    135deg,
+    rgba(59, 130, 246, 0.03) 0%,
+    rgba(147, 51, 234, 0.03) 35%,
+    rgba(236, 72, 153, 0.03) 70%,
+    rgba(59, 130, 246, 0.02) 100%
+  );
+  position: relative;
+}
+
+.home-page::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 40% 60%, rgba(147, 51, 234, 0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-page > * {
+  position: relative;
+}
+
+/* 搜索栏增强样式 */
+.search-bar-enhanced {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.dark .search-bar-enhanced {
+  background: rgba(31, 41, 55, 0.8);
+  border: 1px solid rgba(75, 85, 99, 0.3);
+}
+
+/* 工具卡片增强样式 */
+.tool-card-enhanced {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+}
+
+.tool-card-enhanced:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.dark .tool-card-enhanced {
+  background: rgba(31, 41, 55, 0.7);
+  border: 1px solid rgba(75, 85, 99, 0.3);
+}
+
+.dark .tool-card-enhanced:hover {
+  background: rgba(31, 41, 55, 0.9);
+}
+
+/* 分类标题区域 */
+.category-section h2 {
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+  .home-page {
+    background: linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.02) 0%,
+      rgba(147, 51, 234, 0.02) 50%,
+      rgba(236, 72, 153, 0.02) 100%
+    );
+  }
+
+  .home-page::before {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.03) 0%, transparent 50%);
+  }
+}
+
+/* 额外样式修复 */
+.router-link-exact-active {
+  font-weight: 500 !important;
+}
+
+/* 横幅广告样式 */
+.banner-ad {
+  @apply transition-all duration-300;
+}
+
+/* 横幅广告响应式调整 */
+@media (max-width: 640px) {
+  .banner-ad .text-3xl {
+    @apply text-2xl;
+  }
+
+  .banner-ad h3 {
+    @apply text-base;
+  }
+
+  .banner-ad p {
+    @apply text-xs;
+  }
+
+  .banner-ad button {
+    @apply px-2 py-1 text-xs;
+  }
+
+  .banner-ad > div {
+    @apply p-3;
+  }
+}
+
+/* 横幅广告动画效果 */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.banner-ad:hover .relative > div:last-child {
+  animation: float 2s ease-in-out infinite;
+}
+
+/* Shimmer加载动画 */
+@keyframes shimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200px 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.dark .shimmer {
+  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+  background-size: 200px 100%;
+}
+
+/* 工具卡片加载骨架 */
+.skeleton-card {
+  @apply bg-white dark:bg-gray-800 rounded-lg p-4 space-y-3;
+}
+
+.skeleton-line {
+  @apply h-4 rounded shimmer;
+}
+
+.skeleton-avatar {
+  @apply w-12 h-12 rounded-lg shimmer;
+}
+
+/* 新闻卡片样式 */
+.news-card {
+  @apply bg-white dark:bg-gray-800 rounded-lg overflow-hidden transition-all duration-300 hover:shadow-lg;
+}
+
+.news-card:hover {
+  transform: translateY(-2px);
+}
+
+/* 排行榜样式 */
+.ranking-card {
+  @apply bg-white dark:bg-gray-800 rounded-lg p-4 transition-all duration-300;
+}
+
+.ranking-badge {
+  @apply inline-flex items-center justify-center w-8 h-8 rounded-full text-white font-bold text-sm;
+}
+
+.ranking-badge.gold {
+  @apply bg-gradient-to-r from-yellow-400 to-yellow-600;
+}
+
+.ranking-badge.silver {
+  @apply bg-gradient-to-r from-gray-300 to-gray-500;
+}
+
+.ranking-badge.bronze {
+  @apply bg-gradient-to-r from-yellow-600 to-yellow-800;
+}
+
+.ranking-badge.normal {
+  @apply bg-gradient-to-r from-blue-500 to-blue-600;
+}
+
+/* 无限滚动加载 */
+.infinite-scroll-loading {
+  @apply flex items-center justify-center py-8;
+}
+
+/* 响应式网格 */
+.responsive-grid {
+  @apply grid gap-6;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+@media (max-width: 640px) {
+  .responsive-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 模态框样式 */
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4;
+}
+
+.modal-content {
+  @apply bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-auto;
+}
+
+/* 图片懒加载 */
+.lazy-image {
+  @apply transition-opacity duration-300;
+}
+
+.lazy-image.loading {
+  @apply opacity-0;
+}
+
+.lazy-image.loaded {
+  @apply opacity-100;
+}
+
+/* 工具详情页样式 */
+.tool-detail-header {
+  @apply bg-gradient-to-r from-gray-900 to-gray-800 text-white;
+}
+
+.tool-screenshots {
+  @apply grid grid-cols-2 md:grid-cols-4 gap-4;
+}
+
+.screenshot-item {
+  @apply aspect-video rounded-lg overflow-hidden cursor-pointer transition-transform duration-300;
+}
+
+.screenshot-item:hover {
+  transform: scale(1.05);
+}
+
+/* 面包屑导航 */
+.breadcrumb {
+  @apply flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400;
+}
+
+.breadcrumb-item {
+  @apply hover:text-blue-600 dark:hover:text-blue-400 transition-colors;
+}
+
+.breadcrumb-separator {
+  @apply text-gray-400;
+}
+
+/* 标签样式 */
+.tag {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.tag-primary {
+  @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200;
+}
+
+.tag-secondary {
+  @apply bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200;
+}
+
+/* 评分星级 */
+.rating-stars {
+  @apply flex items-center space-x-1;
+}
+
+.star {
+  @apply w-4 h-4 text-yellow-400;
+}
+
+.star.filled {
+  @apply text-yellow-400;
+}
+
+.star.empty {
+  @apply text-gray-300 dark:text-gray-600;
+}

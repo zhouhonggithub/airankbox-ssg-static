@@ -1,0 +1,42 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# 排除public目录（本地测试数据）
+public/
+public/*
+
+# 但保留public目录结构文件
+!public/.gitkeep
+
+# 排除大文件和压缩包
+*.tar.gz
+*.zip
+*.tar
+*.rar
+
+# 排除数据库文件
+*.db
+*.sqlite
+*.sqlite3

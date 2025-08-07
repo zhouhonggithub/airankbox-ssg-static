@@ -1,0 +1,366 @@
+<template>
+  <div class="tool-detail-page">
+    <div v-if="pending" class="container mx-auto px-4 py-8">
+      <LoadingSpinner type="pulse" size="xl" center />
+    </div>
+
+    <div v-else-if="!tool" class="container mx-auto px-4 py-8 text-center">
+      <div class="max-w-md mx-auto">
+        <svg class="w-24 h-24 text-gray-300 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/>
+        </svg>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">工具不存在</h1>
+        <p class="text-gray-600 dark:text-gray-400 mb-6">抱歉，您访问的工具页面不存在或已被删除。</p>
+        <NuxtLink
+          to="/"
+          class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          返回首页
+        </NuxtLink>
+      </div>
+    </div>
+
+    <div v-else class="container mx-auto px-4 py-8">
+      <!-- 面包屑导航 -->
+      <nav class="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
+        <NuxtLink to="/" class="hover:text-blue-600 dark:hover:text-blue-400">首页</NuxtLink>
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+        </svg>
+        <NuxtLink to="/tools" class="hover:text-blue-600 dark:hover:text-blue-400">AI工具</NuxtLink>
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+        </svg>
+        <span class="text-gray-900 dark:text-white">{{ tool.name }}</span>
+      </nav>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- 主要内容区域 -->
+        <div class="lg:col-span-3">
+          <!-- 工具基本信息 -->
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 mb-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <!-- 左侧：截图轮播 -->
+              <div class="screenshot-carousel h-80">
+                <div v-if="tool.screenshots && tool.screenshots.length > 0" class="relative h-full">
+                  <div class="relative h-full rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700">
+                    <img
+                      :src="tool.screenshots[currentScreenshotIndex]"
+                      :alt="`${tool.name} 截图 ${currentScreenshotIndex + 1}`"
+                      class="w-full h-full object-cover transition-opacity duration-300"
+                      @error="handleImageError"
+                    />
+                  </div>
+                </div>
+                
+                <!-- 如果没有截图，显示默认图片 -->
+                <div v-else class="flex items-center justify-center h-full bg-gray-100 dark:bg-gray-700 rounded-lg">
+                  <div class="text-center">
+                    <svg class="w-20 h-20 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    <p class="text-gray-500 dark:text-gray-400">暂无截图</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 右侧：工具信息 -->
+              <div class="space-y-6">
+                <!-- 工具标题和基本信息 -->
+                <div>
+                  <div class="flex items-start space-x-4 mb-4">
+                    <img
+                      v-if="tool.logo_url"
+                      :src="tool.logo_url"
+                      :alt="tool.name + ' Logo'"
+                      class="w-16 h-16 rounded-lg shadow-md flex-shrink-0"
+                      @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')"
+                    />
+                    <div class="flex-1 min-w-0">
+                      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2 leading-tight">
+                        {{ tool.name }}
+                      </h1>
+                      <p class="text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
+                        {{ tool.description }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- 标签和分类 -->
+                  <div class="flex flex-wrap gap-2 mb-4">
+                    <span
+                      v-for="tag in tool.tags?.slice(0, 5)"
+                      :key="tag"
+                      class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium"
+                    >
+                      {{ tag }}
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <div class="flex flex-wrap gap-3">
+                  <a
+                    v-if="tool.website_url"
+                    :href="tool.website_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex-1 min-w-[140px] bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium text-center transition-colors duration-200 inline-flex items-center justify-center space-x-2"
+                  >
+                    <span>立即使用</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                  </a>
+                  
+                  <button
+                    @click="shareUrl"
+                    class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg font-medium transition-colors duration-200 inline-flex items-center space-x-2"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"/>
+                    </svg>
+                    <span>分享</span>
+                  </button>
+                </div>
+
+                <!-- 统计信息 -->
+                <div class="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ tool.score || '4.5' }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">评分</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ formatNumber(tool.view_count || 0) }}</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">浏览量</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 详细描述内容 -->
+          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-8 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">详细介绍</h2>
+            <div class="prose prose-lg dark:prose-invert max-w-none" v-html="processContentWithLinks(tool.content || tool.description, toolId)"></div>
+          </div>
+        </div>
+
+        <!-- 侧边栏 -->
+        <div class="lg:col-span-1 space-y-6">
+          <!-- 广告栏 1 -->
+          <div class="bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-6 text-white">
+            <h3 class="text-lg font-bold mb-2">发现最佳AI工具</h3>
+            <p class="text-sm text-blue-100 mb-4">汇聚全球优质AI工具，助力您的工作效率</p>
+            <button class="bg-white text-blue-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-50 transition-colors">
+              立即探索
+            </button>
+          </div>
+
+          <!-- 广告栏 2 -->
+          <div class="bg-gradient-to-r from-green-500 to-teal-600 rounded-xl p-6 text-white">
+            <h3 class="text-lg font-bold mb-2">AI工具排行榜</h3>
+            <p class="text-sm text-green-100 mb-4">基于用户评价和使用数据的权威排名</p>
+            <button class="bg-white text-green-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-50 transition-colors">
+              查看排行
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部：相关内容区域 -->
+      <div class="mt-12 space-y-12">
+        <!-- 相似工具推荐 -->
+        <div v-if="similarTools && similarTools.length > 0">
+          <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">相似工具推荐</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              v-for="similarTool in similarTools"
+              :key="similarTool.id"
+              class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow"
+            >
+              <div class="flex items-start space-x-4">
+                <img
+                  v-if="similarTool.logo_url"
+                  :src="similarTool.logo_url"
+                  :alt="similarTool.name + ' Logo'"
+                  class="w-12 h-12 rounded-lg flex-shrink-0"
+                  @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')"
+                />
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    <NuxtLink :to="`/tools/${similarTool.id}`" class="hover:text-blue-600 dark:hover:text-blue-400">
+                      {{ similarTool.name }}
+                    </NuxtLink>
+                  </h3>
+                  <p class="text-gray-600 dark:text-gray-300 text-sm line-clamp-3">
+                    {{ similarTool.description }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { Tool } from '~/types/tools'
+import { processContentWithLinks } from '~/utils/linkMatcher'
+
+// 获取路由参数
+const route = useRoute()
+const toolId = route.params.id as string
+
+// 响应式数据
+const tool = ref<Tool | null>(null)
+const similarTools = ref<Tool[]>([])
+const currentScreenshotIndex = ref(0)
+
+// 数据获取 - 简化版本，只从工具详情文件获取
+const { pending } = await useLazyAsyncData(`tool-${toolId}`, async () => {
+  console.log('🔍 开始获取工具详情:', toolId)
+  
+  try {
+    // 直接从工具详情文件获取，这是最可靠的方案
+    const toolResponse = await $fetch(`/api/data/tools/${toolId}.json`)
+    console.log('✅ 从工具详情文件获取数据成功')
+    
+    const toolDetail = toolResponse.data || toolResponse
+    
+    if (!toolDetail || !toolDetail.id) {
+      console.error('❌ 工具数据格式错误或为空:', toolId)
+      throw createError({
+        statusCode: 404,
+        statusMessage: '工具不存在'
+      })
+    }
+
+    console.log('✅ 成功获取工具详情:', toolDetail.name)
+    tool.value = toolDetail as Tool
+    
+    // 获取相似工具
+    const similarResponse = toolDetail.similar_tools || []
+    similarTools.value = similarResponse.slice(0, 6)
+    console.log('📋 获取到相似工具:', similarTools.value.length, '个')
+    
+    return {
+      tool: toolDetail,
+      similar_tools: similarTools.value
+    }
+
+  } catch (error) {
+    console.error('❌ 工具详情获取失败:', error.statusMessage || error.message)
+    throw error
+  }
+}, {
+  server: true,  // 启用服务端渲染，确保独立数据加载
+  default: () => ({
+    tool: null,
+    similar_tools: []
+  })
+})
+
+// 构建时数据预加载和SEO
+if (tool.value) {
+  // 设置页面 SEO
+  useSeoMeta({
+    title: `${tool.value.name} - AI工具详情`,
+    description: tool.value.description,
+    ogTitle: `${tool.value.name} - AI工具排行榜`,
+    ogDescription: tool.value.description,
+    ogImage: tool.value.logo_url || '/default-og-image.jpg',
+    ogUrl: `https://airankbox.com/tools/${toolId}`,
+    twitterCard: 'summary_large_image',
+    twitterTitle: `${tool.value.name} - AI工具排行榜`,
+    twitterDescription: tool.value.description,
+    twitterImage: tool.value.logo_url || '/default-twitter-image.jpg'
+  })
+}
+
+// 工具方法
+const formatNumber = (num: number): string => {
+  if (num >= 1000000) {
+    return (num / 1000000).toFixed(1) + 'M'
+  } else if (num >= 1000) {
+    return (num / 1000).toFixed(1) + 'K'
+  }
+  return num.toString()
+}
+
+const handleImageError = (event: Event) => {
+  const img = event.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
+const shareUrl = async () => {
+  const url = window.location.href
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: `${tool.value?.name} - AI工具排行榜`,
+        text: tool.value?.description,
+        url: url
+      })
+    } catch (err) {
+      console.log('分享取消:', err)
+    }
+  } else {
+    // 复制到剪贴板
+    try {
+      await navigator.clipboard.writeText(url)
+      alert('链接已复制到剪贴板')
+    } catch (err) {
+      console.error('复制失败:', err)
+    }
+  }
+}
+
+// 页面标题
+useHead({
+  title: computed(() => tool.value ? `${tool.value.name} - AI工具详情` : '工具详情')
+})
+</script>
+
+<style scoped>
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prose {
+  max-width: none;
+}
+
+.prose h2 {
+  @apply text-xl font-bold text-gray-900 dark:text-white mt-8 mb-4;
+}
+
+.prose h3 {
+  @apply text-lg font-semibold text-gray-900 dark:text-white mt-6 mb-3;
+}
+
+.prose p {
+  @apply text-gray-600 dark:text-gray-300 leading-relaxed mb-4;
+}
+
+.prose ul {
+  @apply list-disc list-inside space-y-2 mb-4;
+}
+
+.prose li {
+  @apply text-gray-600 dark:text-gray-300;
+}
+
+.prose strong {
+  @apply font-semibold text-gray-900 dark:text-white;
+}
+
+.prose blockquote {
+  @apply border-l-4 border-blue-500 pl-4 italic text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 p-4 rounded-r-lg my-6;
+}
+</style>

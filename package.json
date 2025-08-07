@@ -1,0 +1,47 @@
+{
+  "name": "airankbox-ssg",
+  "version": "1.0.0",
+  "description": "AI工具箱静态站点生成版本",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev", 
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "deploy": "./deploy.sh",
+    "deploy:full": "./build-deploy.sh",
+    "deploy:server": "./scripts/deploy-server.sh",
+    "deploy:static": "./scripts/deploy-static.sh",
+    "build:data": "node scripts/build-data-from-db.mjs",
+    "health:check": "node scripts/health-check.mjs",
+    "update:check": "./update-deploy.sh check",
+    "update:force": "./update-deploy.sh force",
+    "update:monitor": "./update-deploy.sh monitor",
+    "update:status": "./update-deploy.sh status",
+    "update:rollback": "./update-deploy.sh rollback",
+    "update:setup": "./update-deploy.sh setup",
+    "webhook:start": "node scripts/webhook-deploy.mjs"
+  },
+  "dependencies": {
+    "@floating-ui/vue": "^1.1.8",
+    "@heroicons/vue": "^2.2.0",
+    "@iconify-json/heroicons": "^1.2.2",
+    "@nuxt/icon": "^1.15.0",
+    "@nuxtjs/tailwindcss": "^6.12.4",
+    "@tailwindcss/typography": "^0.5.16",
+    "axios": "^1.9.0",
+    "better-sqlite3": "^12.2.0",
+    "express": "^5.1.0",
+    "markdown-it": "^14.1.0",
+    "nuxt": "^3.14.159",
+    "vue": "^3.5.18"
+  },
+  "devDependencies": {
+    "@nuxt/devtools": "^1.6.0",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.15.17",
+    "typescript": "^5.8.0"
+  }
+}
