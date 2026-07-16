@@ -45,7 +45,7 @@
           <!-- 资讯列表 -->
           <div class="space-y-6">
             <div v-if="pending" class="space-y-6">
-              <LoadingSpinner v-for="i in 6" :key="i" type="pulse" size="lg" />
+              <SkeletonNews variant="list" :count="6" />
             </div>
 
             <div v-else-if="newsList.length === 0" class="text-center py-12">
@@ -104,8 +104,15 @@
           <!-- 广告位 - 资讯首页下方 -->
           <AdDisplay position="news_list_bottom" />
 
-          <!-- 推荐工具组件 -->
-          <RecommendedTools :limit="8" />
+          <!-- 推荐工具组件 - 带悬浮滚动效果 -->
+          <ClientOnly>
+            <FloatingScroll 
+              :top-offset="10"
+              :enabled="true"
+            >
+              <RecommendedTools :limit="8" />
+            </FloatingScroll>
+          </ClientOnly>
 
         </div>
       </div>
@@ -128,6 +135,10 @@ useSeoMeta({
 // 导入 API 服务
 import { staticNewsService } from '~/utils/staticDataService'
 
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
+
 // 响应式数据
 const searchQuery = ref('')
 const featuredNews = ref<any[]>([])
@@ -143,7 +154,7 @@ const { pending, data: newsData } = await useLazyAsyncData('news-page-data', asy
   try {
     // 获取推荐资讯数据和首页新闻列表数据（默认20条）
     const [featuredNewsData, newsListData] = await Promise.all([
-      staticNewsService.getFeaturedNews(),
+      staticNewsService.getFeaturedNews(9), // 🔧 获取9条推荐资讯，九宫格布局
       staticNewsService.getNewsByPage(1, 20) // 第一页显示20条
     ])
     
@@ -224,6 +235,19 @@ onMounted(() => {
     hasMore.value = newsData.value.hasMore !== undefined ? newsData.value.hasMore : false
     totalCount.value = newsData.value.totalCount || 0
   }
+  
+  // 🔧 Analytics页面访问跟踪
+  const pageTracker = analytics.trackPageView('news-list', '/news', 'AI资讯 - 最新人工智能新闻和资讯')
+  
+  // 自动UTM跟踪
+  analytics.autoTrackUTM()
+  
+  // 页面卸载时停止跟踪
+  onUnmounted(() => {
+    if (pageTracker && pageTracker.stop) {
+      pageTracker.stop()
+    }
+  })
 })
 
 // 搜索处理

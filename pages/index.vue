@@ -38,8 +38,29 @@
             最新收录
           </h2>
 
+          <!-- 加载状态显示占位元素 -->
+          <div v-if="!isStageCompleted('core-data')" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div
+              v-for="index in 8"
+              :key="`latest-skeleton-${index}`"
+              class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-3"
+            >
+              <!-- 上部分：logo + 工具信息占位 -->
+              <div class="flex items-start space-x-2 mb-2">
+                <SkeletonLoader width="40" height="40" rounded-lg class="flex-shrink-0" />
+                <div class="flex-1 space-y-1">
+                  <SkeletonLoader width="80%" height="14" rounded />
+                  <SkeletonLoader width="50" height="16" rounded-lg />
+                </div>
+              </div>
+              <!-- 下部分：简介描述占位 -->
+              <SkeletonLoader width="100%" height="12" rounded />
+            </div>
+          </div>
+
+          <!-- 实际内容 -->
           <div
-            v-if="latestTools.length > 0"
+            v-if="isStageCompleted('core-data') && latestTools.length > 0"
             class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
           >
             <FloatingTooltip 
@@ -95,7 +116,25 @@
               </div>
             </FloatingTooltip>
           </div>
-          <div v-else class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
+          <!-- 错误状态 -->
+          <div v-else-if="isStageCompleted('core-data') && hasErrors && errorMessages.some(e => e.stage === 'core-data')" class="p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+            <div class="flex items-center mb-3">
+              <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <h3 class="text-red-800 dark:text-red-200 font-medium">数据加载失败</h3>
+            </div>
+            <p class="text-red-700 dark:text-red-300 text-sm mb-4">最新工具数据加载失败，请稍后重试</p>
+            <button 
+              @click="handleRetry"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+            >
+              重试加载
+            </button>
+          </div>
+          
+          <!-- 空状态 -->
+          <div v-else-if="isStageCompleted('core-data') && latestTools.length === 0" class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
             暂无最新工具可显示
           </div>
         </div>
@@ -120,8 +159,29 @@
             热门工具
           </h2>
 
+          <!-- 加载状态显示占位元素 -->
+          <div v-if="!isStageCompleted('core-data')" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div
+              v-for="index in 8"
+              :key="`hot-skeleton-${index}`"
+              class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-3"
+            >
+              <!-- 上部分：logo + 工具信息占位 -->
+              <div class="flex items-start space-x-2 mb-2">
+                <SkeletonLoader width="40" height="40" rounded-lg class="flex-shrink-0" />
+                <div class="flex-1 space-y-1">
+                  <SkeletonLoader width="80%" height="14" rounded />
+                  <SkeletonLoader width="50" height="16" rounded-lg />
+                </div>
+              </div>
+              <!-- 下部分：简介描述占位 -->
+              <SkeletonLoader width="100%" height="12" rounded />
+            </div>
+          </div>
+
+          <!-- 实际内容 -->
           <div
-            v-if="hotTools.length > 0"
+            v-if="isStageCompleted('core-data') && hotTools.length > 0"
             class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
           >
             <FloatingTooltip 
@@ -177,7 +237,25 @@
               </div>
             </FloatingTooltip>
           </div>
-          <div v-else class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
+          <!-- 错误状态 -->
+          <div v-else-if="isStageCompleted('core-data') && hasErrors && errorMessages.some(e => e.stage === 'core-data')" class="p-6 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+            <div class="flex items-center mb-3">
+              <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <h3 class="text-red-800 dark:text-red-200 font-medium">数据加载失败</h3>
+            </div>
+            <p class="text-red-700 dark:text-red-300 text-sm mb-4">热门工具数据加载失败，请稍后重试</p>
+            <button 
+              @click="handleRetry"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+            >
+              重试加载
+            </button>
+          </div>
+          
+          <!-- 空状态 -->
+          <div v-else-if="isStageCompleted('core-data') && hotTools.length === 0" class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
             暂无热门工具可显示
           </div>
           
@@ -204,7 +282,37 @@
           本周AI热点
         </h2>
 
-        <div v-if="weeklyNews.length > 0" class="space-y-4">
+        <!-- 加载状态显示占位元素 -->
+        <div v-if="!isStageCompleted('news')" class="space-y-4">
+          <!-- 前三个图片新闻占位 -->
+          <div class="space-y-3 mb-6">
+            <div v-for="index in 3" :key="`news-image-skeleton-${index}`" class="relative h-24 rounded-lg overflow-hidden">
+              <SkeletonLoader width="100%" height="100%" rounded-lg />
+              <!-- 序号占位 -->
+              <div class="absolute top-2 left-2">
+                <SkeletonLoader width="20" height="20" rounded />
+              </div>
+              <!-- 标题占位 -->
+              <div class="absolute bottom-3 left-3 right-3">
+                <SkeletonLoader width="80%" height="14" rounded class="mb-1" />
+                <SkeletonLoader width="60%" height="14" rounded />
+              </div>
+            </div>
+          </div>
+
+          <!-- 后面的文字新闻占位 -->
+          <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+            <div class="space-y-2">
+              <div v-for="index in 5" :key="`news-text-skeleton-${index}`" class="flex items-start space-x-3 py-2">
+                <SkeletonLoader width="20" height="20" rounded-full />
+                <SkeletonLoader width="85%" height="14" rounded />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 实际内容 -->
+        <div v-if="isStageCompleted('news') && weeklyNews.length > 0" class="space-y-4">
           <!-- 前三个图片新闻 -->
           <div class="space-y-3 mb-6">
             <div
@@ -273,7 +381,7 @@
             </div>
           </div>
         </div>
-        <div v-else class="text-center text-gray-500 dark:text-gray-400 py-8">
+        <div v-else-if="isStageCompleted('news') && weeklyNews.length === 0" class="text-center text-gray-500 dark:text-gray-400 py-8">
           暂无热点资讯
         </div>
       </div>
@@ -294,17 +402,23 @@
         @tab-change="(tabKey) => handleTabChange(category.code, tabKey)"
       />
 
+      <!-- 加载状态显示占位元素 -->
+      <div v-if="!isStageCompleted('categories')" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <SkeletonCard :count="24" />
+      </div>
+      
+      <!-- 实际内容 -->
       <div
-        v-if="getFilteredTools(category).length > 0"
+        v-if="isStageCompleted('categories') && getFilteredTools(category).length > 0"
         class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"
       >
         <ToolCard
-          v-for="tool in getFilteredTools(category).slice(0, 12)"
+          v-for="tool in getFilteredTools(category).slice(0, 24)"
           :key="tool.id"
           :tool="tool"
         />
       </div>
-      <div v-else class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
+      <div v-else-if="isStageCompleted('categories') && getFilteredTools(category).length === 0" class="p-4 bg-gray-100 rounded-lg text-gray-500 text-center">
         该分类暂无工具
       </div>
     </div>
@@ -322,6 +436,9 @@
             </button>
           </div>
   </div>
+
+  <!-- 性能监控组件（仅开发环境） -->
+  <PerformanceMonitor :loading-stats="getLoadingStats()" />
 </template>
 
 <script setup lang="ts">
@@ -335,6 +452,29 @@ useHomepageSEO()
 import { staticCombinedService, staticNewsService } from '~/utils/staticDataService'
 import { getIconComponent } from '~/utils/iconService'
 
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
+
+// 导入性能跟踪
+import { performanceTracker } from '~/utils/performanceTracker'
+
+// 页面访问跟踪
+onMounted(() => {
+  // 页面访问记录
+  const pageTracker = analytics.trackPageView('homepage', '/', 'AI RankBox - 中国领先的AI工具排行榜平台')
+  
+  // 自动UTM跟踪
+  analytics.autoTrackUTM()
+  
+  // 页面卸载时停止跟踪
+  onUnmounted(() => {
+    if (pageTracker && pageTracker.stop) {
+      pageTracker.stop()
+    }
+  })
+})
+
 // 响应式数据
 const searchQuery = ref('')
 const hotTools = ref<any[]>([])
@@ -345,129 +485,126 @@ const weeklyNews = ref<any[]>([])
 // Tab状态管理
 const activeTabs = ref<Record<string, string>>({})
 
-// 静态数据加载
-const { data: homepageDataResult, pending } = await useLazyAsyncData('homepage-data', async () => {
-  try {
-    // 获取首页数据（静态数据）
-    const homepageData = await staticCombinedService.getHomepageData()
-    
-    // 获取最新资讯作为本周热点（静态数据）- 增加更强的错误处理
-    let latestNewsData = { data: [] }
-    try {
-      latestNewsData = await staticNewsService.getLatestNews(8)
-    } catch (newsError) {
-      latestNewsData = { success: false, data: [], total: 0 }
-    }
-    
-    // 处理工具数据 - 首页数据格式为 {success, tools: [], categories: [], news: []}
-    const rawTools = Array.isArray(homepageData.tools) ? homepageData.tools : []
-    
-    // 标准化工具数据字段映射
-    const allTools = rawTools.map((tool: any) => ({
-      ...tool,
-      logoUrl: tool.logo_url || tool.logoUrl || '/default-tool-icon.svg',
-      websiteUrl: tool.website_url || tool.websiteUrl,
-      viewCount: tool.view_count || tool.viewCount || 0,
-      createdAt: tool.created_at || tool.createdAt,
-      rating: tool.score || tool.rating || 0
-    }))
-    
-    // 按创建时间排序获取最新工具
-    const sortedByDate = [...allTools].sort((a: any, b: any) => 
-      new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime()
-    )
-    
-    // 按浏览量或评分排序获取热门工具
-    const sortedByPopularity = [...allTools].sort((a: any, b: any) => 
-      (b.viewCount || b.rating || 0) - (a.viewCount || a.rating || 0)
-    )
-    
-    // 分类处理 - 将工具按分类分组，使用subcategory匹配  
-    const categoriesData = Array.isArray(homepageData.categories) ? homepageData.categories : []
-    
-    const processedCategories = Array.isArray(categoriesData) ? categoriesData.map((category: any) => {
-      let categoryTools = []
+// 导入数据处理工具
+import { createDataProcessor, sortTools } from '~/utils/dataProcessor'
+
+// 创建数据处理器
+const dataProcessor = createDataProcessor({
+  batchSize: 50,
+  useCache: true,
+  cacheTTL: 5 * 60 * 1000 // 5分钟缓存
+})
+
+// 渐进式加载配置
+const loadingStages = [
+  {
+    name: 'core-data',
+    priority: 1,
+    loader: async () => {
+      const homepageData = await staticCombinedService.getHomepageData()
+      return homepageData
+    },
+    onSuccess: async (homepageData: any) => {
+      // 立即处理和显示核心数据
+      const rawTools = Array.isArray(homepageData.tools) ? homepageData.tools : []
+      const processedTools = await dataProcessor.processTools(rawTools)
       
-      if (category.level === 1) {
-        // 主分类：匹配所有该分类下的二级分类的工具
-        // 先找到该主分类下所有的二级分类codes
-        const subCategoryCodes = categoriesData
-          .filter((cat: any) => cat.level === 2 && cat.parent_id === category.id)
-          .map((cat: any) => cat.code)
-        
-        categoryTools = allTools.filter((tool: any) => {
-          // 直接category匹配
-          if (tool.category === category.code) {
-            return true
-          }
-          
-          // subcategory匹配 - 匹配该主分类下的任意子分类
-          if (tool.subcategory && subCategoryCodes.length > 0) {
-            const toolSubCategories = tool.subcategory.split(',').map((s: string) => s.trim())
-            return toolSubCategories.some(toolSubCat => subCategoryCodes.includes(toolSubCat))
-          }
-          
-          return false
-        })
-      } else if (category.level === 2) {
-        // 子分类：匹配工具subcategory中包含的code
-        categoryTools = allTools.filter((tool: any) => {
-          if (tool.subcategory) {
-            const subCategories = tool.subcategory.split(',').map((s: string) => s.trim())
-            return subCategories.includes(category.code)
-          }
-          return false
-        })
-      }
+      // 立即显示热门和最新工具
+      hotTools.value = sortTools.byPopularity(processedTools).slice(0, 8)
+      latestTools.value = sortTools.byDate(processedTools).slice(0, 8)
+    }
+  },
+  {
+    name: 'categories',
+    priority: 2,
+    loader: async () => {
+      const homepageData = await staticCombinedService.getHomepageData()
+      const rawTools = Array.isArray(homepageData.tools) ? homepageData.tools : []
+      const processedTools = await dataProcessor.processTools(rawTools)
+      const categoriesData = Array.isArray(homepageData.categories) ? homepageData.categories : []
       
-      return {
-        ...category,
-        tools: categoryTools
+      return { categoriesData, processedTools }
+    },
+    onSuccess: async ({ categoriesData, processedTools }: any) => {
+      const processedCategories = await dataProcessor.processCategories(categoriesData, processedTools)
+      categories.value = processedCategories
+    }
+  },
+  {
+    name: 'news',
+    priority: 3,
+    loader: async () => {
+      try {
+        const latestNewsData = await staticNewsService.getLatestNews(8)
+        return latestNewsData
+      } catch (error) {
+        console.warn('📰 获取最新资讯失败:', error)
+        return { success: false, data: [] }
       }
-    }) : []
+    },
+    onSuccess: async (latestNewsData: any) => {
+      const newsData = Array.isArray(latestNewsData.data) ? latestNewsData.data : []
+      const processedNews = await dataProcessor.processNews(newsData)
+      weeklyNews.value = processedNews
+    }
+  }
+]
+
+// 使用渐进式加载
+const {
+  isLoading: pending,
+  startLoading,
+  isStageCompleted,
+  getLoadingStats,
+  retryFailedStages,
+  errors
+} = useProgressiveLoading({
+  stages: loadingStages,
+  concurrency: 2,
+  timeout: 15000,
+  retryCount: 2
+})
+
+// 错误处理
+const hasErrors = computed(() => Object.keys(errors.value).length > 0)
+const errorMessages = computed(() => Object.entries(errors.value).map(([stage, error]) => ({
+  stage,
+  message: error.message
+})))
+
+// 重试失败的加载
+const handleRetry = async () => {
+  await retryFailedStages()
+}
+
+// 开始加载数据
+onMounted(() => {
+  // 开始性能跟踪
+  performanceTracker.mark('homepage-load')
+  performanceTracker.recordPageLoad()
+  
+  startLoading()
+})
+
+// 监听加载完成
+watch(() => getLoadingStats(), (stats) => {
+  if (stats.completed + stats.failed >= stats.total) {
+    // 所有加载完成，记录性能
+    const loadTime = performanceTracker.measure('homepage-load')
+    console.log('📊 首页加载完成，耗时:', loadTime, 'ms')
     
-    // 处理资讯数据 - 增强错误处理
-    const newsData = Array.isArray(latestNewsData.data) ? latestNewsData.data : []
-    const processedNews = Array.isArray(newsData) ? newsData.map((news: any) => ({
-      id: news.id || `news-${Date.now()}-${Math.random()}`,
-      title: news.title || '暂无标题',
-      publishedAt: news.published_at || news.publishedAt || news.created_at || new Date().toISOString(),
-      imageUrl: news.cover_image || news.coverImage || news.image_url || null
-    })).filter(news => news.title !== '暂无标题') : []
-
-    // 更新响应式数据
-    hotTools.value = sortedByPopularity.slice(0, 8)
-    latestTools.value = sortedByDate.slice(0, 8)
-    categories.value = processedCategories
-    weeklyNews.value = processedNews
-
-
-    return {
-      hotTools: hotTools.value,
-      latestTools: latestTools.value,
-      categories: categories.value,
-      weeklyNews: weeklyNews.value
-    }
-  } catch (error) {
-    // 发生错误时返回空数据，避免页面崩溃
-    return {
-      hotTools: [],
-      latestTools: [],
-      categories: [],
-      weeklyNews: []
-    }
+    // 计算缓存命中率
+    const cacheStats = dataProcessor.getCacheStats()
+    performanceTracker.updateCacheHitRate(cacheStats.size, stats.total)
   }
 })
 
-// 监听数据加载结果的变化
-watch(homepageDataResult, (newData) => {
-  if (newData) {
-    hotTools.value = newData.hotTools || []
-    latestTools.value = newData.latestTools || []
-    categories.value = newData.categories || []
-    weeklyNews.value = newData.weeklyNews || []
-  }
-}, { immediate: true })
+// 监听加载进度（可选，用于调试）
+if (process.dev) {
+  watch(() => getLoadingStats(), (stats) => {
+    console.log('📊 加载进度:', stats)
+  })
+}
 
 // 搜索处理
 const handleSearch = (query: string) => {
@@ -504,6 +641,15 @@ const isMobile = () => {
 
 // 处理工具点击 - 智能跳转
 const handleToolClick = (toolId: string) => {
+  // 查找工具信息
+  const allTools = [...hotTools.value, ...latestTools.value, ...categories.value.flatMap(cat => cat.tools || [])]
+  const tool = allTools.find(t => t.id === toolId)
+  
+  // 记录工具访问
+  if (tool) {
+    analytics.trackToolView(toolId, tool.name || toolId, 'click')
+  }
+  
   const url = `/tools/${toolId}`
   
   if (isMobile()) {
@@ -517,6 +663,9 @@ const handleToolClick = (toolId: string) => {
 
 // 处理新闻点击 - 智能跳转
 const handleNewsClick = (newsId: string) => {
+  // 记录资讯访问
+  analytics.trackNewsView(newsId)
+  
   const url = `/news/${newsId}`
   
   if (isMobile()) {

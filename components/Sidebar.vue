@@ -1,12 +1,12 @@
 <template>
   <aside
     class="hidden md:flex flex-col bg-white dark:bg-gray-900 shadow-lg transition-all duration-300 ease-in-out overflow-hidden"
-    :class="collapsed ? 'md:w-16' : 'md:w-[14rem]'"
+    :class="finalCollapsed ? 'md:w-16' : 'md:w-[14rem]'"
   >
     <!-- Logo 区域 -->
-    <div :class="collapsed ? 'p-2' : 'p-2'">
+    <div :class="finalCollapsed ? 'p-2 pl-4' : 'p-2 '">
       <div
-        v-if="!collapsed"
+        v-if="!finalCollapsed"
         class="flex items-center justify-center opacity-100 transition-opacity duration-300 delay-200"
       >
         <NuxtLink to="/" class="flex items-center space-x-2">
@@ -43,7 +43,7 @@
     <!-- 导航菜单 -->
     <nav
       class="flex-1 overflow-y-auto sidebar-nav transition-all duration-300"
-      :class="collapsed ? 'px-2 py-4 pt-0' : 'px-0 py-4 pt-0'"
+      :class="finalCollapsed ? 'px-2 py-4 pt-0' : 'px-0 py-4 pt-0'"
     >
       <div class="space-y-1">
         <!-- 热门工具 -->
@@ -52,15 +52,15 @@
             class="sidebar-menu-item flex items-center justify-between mx-3 px-4 py-3 rounded-lg cursor-pointer transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-700"
             :class="{ 'bg-blue-500 text-white hover:bg-blue-600': isActiveCategory('hot') }"
             @click="scrollToCategory('hot')"
-            @mouseenter="showTooltip('hot')"
+            @mouseenter="showTooltip('hot', $event)"
             @mouseleave="hideTooltip"
           >
             <div
               class="flex items-center"
-              :class="collapsed ? 'justify-center w-full' : ''"
+              :class="finalCollapsed ? 'justify-center w-full' : ''"
             >
-              <span v-html="getIconComponent('fire')" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="collapsed ? '' : 'mr-3'"></span>
-              <span v-if="!collapsed" class="transition-all duration-200">
+              <span v-html="getIconComponent('fire')" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="finalCollapsed ? '' : 'mr-3'"></span>
+              <span v-if="!finalCollapsed" class="transition-all duration-200">
                 热门工具
               </span>
             </div>
@@ -73,15 +73,15 @@
             class="sidebar-menu-item flex items-center justify-between mx-3 px-4 py-3 rounded-lg cursor-pointer transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-700"
             :class="{ 'bg-blue-500 text-white hover:bg-blue-600': isActiveCategory('latest') }"
             @click="scrollToCategory('latest')"
-            @mouseenter="showTooltip('latest')"
+            @mouseenter="showTooltip('latest', $event)"
             @mouseleave="hideTooltip"
           >
             <div
               class="flex items-center"
-              :class="collapsed ? 'justify-center w-full' : ''"
+              :class="finalCollapsed ? 'justify-center w-full' : ''"
             >
-              <span v-html="getIconComponent('tools')" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="collapsed ? '' : 'mr-3'"></span>
-              <span v-if="!collapsed" class="transition-all duration-200">
+              <span v-html="getIconComponent('plus')" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="finalCollapsed ? '' : 'mr-3'"></span>
+              <span v-if="!finalCollapsed" class="transition-all duration-200">
                 最新收录
               </span>
             </div>
@@ -94,15 +94,15 @@
             class="sidebar-menu-item flex items-center justify-between mx-3 px-4 py-3 rounded-lg cursor-pointer transition-all duration-200 hover:bg-gray-100 dark:hover:bg-gray-700"
             :class="{ 'bg-blue-500 text-white hover:bg-blue-600': isActiveCategory(category.code) }"
             @click="scrollToCategory(category.code)"
-            @mouseenter="showTooltip(category.code)"
+            @mouseenter="showTooltip(category.code, $event)"
             @mouseleave="hideTooltip"
           >
             <div
               class="flex items-center"
-              :class="collapsed ? 'justify-center w-full' : ''"
+              :class="finalCollapsed ? 'justify-center w-full' : ''"
             >
-              <span v-html="getCategoryIcon(category)" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="collapsed ? '' : 'mr-3'"></span>
-              <span v-if="!collapsed" class="transition-all duration-200">
+              <span v-html="getCategoryIcon(category)" class="w-5 h-5 flex-shrink-0 transition-all duration-200" :class="finalCollapsed ? '' : 'mr-3'"></span>
+              <span v-if="!finalCollapsed" class="transition-all duration-200">
                 {{ category.name }}
               </span>
             </div>
@@ -113,7 +113,7 @@
 
     <!-- 悬浮提示 -->
     <div
-      v-if="collapsed && hoveredCategory"
+      v-if="finalCollapsed && hoveredCategory"
       class="fixed z-[99999] pointer-events-none"
       :style="tooltipStyle"
     >
@@ -146,6 +146,31 @@ const route = useRoute()
 const hoveredCategory = ref<string | null>(null)
 const tooltipStyle = ref<Record<string, string>>({})
 const mainCategories = ref<any[]>([])
+
+// 🔧 侧边栏收缩状态管理
+const sidebarCollapsed = ref(false)
+
+// 🔧 监听侧边栏切换事件
+onMounted(() => {
+  if (process.client) {
+    const handleSidebarToggle = (event: CustomEvent) => {
+      sidebarCollapsed.value = event.detail.collapsed
+      console.log('📍 Sidebar: 接收到切换事件', sidebarCollapsed.value)
+    }
+    
+    window.addEventListener('sidebar-toggle', handleSidebarToggle)
+    
+    // 组件卸载时移除事件监听器
+    onUnmounted(() => {
+      window.removeEventListener('sidebar-toggle', handleSidebarToggle)
+    })
+  }
+})
+
+// 🔧 计算最终的收缩状态
+const finalCollapsed = computed(() => {
+  return props.collapsed || sidebarCollapsed.value
+})
 
 // 获取静态分类数据
 const { data: categoriesData } = await useLazyAsyncData('sidebar-categories', async () => {
@@ -223,14 +248,28 @@ const scrollToCategory = (categoryId: string) => {
 }
 
 // 显示悬浮提示
-const showTooltip = (categoryId: string) => {
-  if (props.collapsed) {
+const showTooltip = (categoryId: string, event?: MouseEvent) => {
+  if (finalCollapsed.value) {
     hoveredCategory.value = categoryId
-    // 这里可以添加计算提示位置的逻辑
-    tooltipStyle.value = {
-      left: '4.5rem',
-      top: '50%',
-      transform: 'translateY(-50%)',
+    
+    // 计算实际的悬停菜单项位置
+    const target = event?.currentTarget as HTMLElement
+    if (target) {
+      const rect = target.getBoundingClientRect()
+      const sidebarWidth = 4 * 16 // 4rem = 64px (侧边栏收缩后的宽度)
+      
+      tooltipStyle.value = {
+        left: `${sidebarWidth + 8}px`, // 侧边栏宽度 + 8px间距
+        top: `${rect.top + rect.height / 2}px`, // 菜单项中心位置
+        transform: 'translateY(-50%)',
+      }
+    } else {
+      // 降级方案：使用固定位置
+      tooltipStyle.value = {
+        left: '4.5rem',
+        top: '50%',
+        transform: 'translateY(-50%)',
+      }
     }
   }
 }

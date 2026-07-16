@@ -9,8 +9,11 @@ export interface EnvironmentConfig {
   isProduction: boolean
   isServer: boolean
   staticData: {
-    source: 'static' | 'api'
+    source: 'static' | 'api' | 'generate'
     basePath: string
+  }
+  database: {
+    path: string
   }
   uploads: {
     baseUrl: string
@@ -32,6 +35,9 @@ function createEnvironmentConfig(): EnvironmentConfig {
       staticData: {
         source: 'static',
         basePath: '/api/data'
+      },
+      database: {
+        path: '/Users/zhouhong/A.工作空间/9.项目站点/AIRankBox/server/ai_tools.db'
       },
       uploads: {
         baseUrl: '/uploads'
@@ -55,8 +61,11 @@ function createEnvironmentConfig(): EnvironmentConfig {
       isProduction: true,
       isServer: true,
       staticData: {
-        source: 'api',
+        source: 'shared',
         basePath: '/var/www/shared/data'
+      },
+      database: {
+        path: '/var/www/airankbox/server/ai_tools.db'
       },
       uploads: {
         baseUrl: 'https://airankbox.com/uploads'
@@ -67,14 +76,19 @@ function createEnvironmentConfig(): EnvironmentConfig {
     }
   } else {
     // 本地开发环境
+    const isGenerate = process.env.NODE_ENV === 'production' && process.argv.includes('generate')
+    
     return {
       name: 'local',
-      isDevelopment: true,
-      isProduction: false,
+      isDevelopment: !isGenerate,
+      isProduction: isGenerate,
       isServer: false,
       staticData: {
-        source: 'static',
+        source: isGenerate ? 'generate' : 'static',
         basePath: '/api/data'
+      },
+      database: {
+        path: '/Users/zhouhong/A.工作空间/9.项目站点/AIRankBox/server/ai_tools.db'
       },
       uploads: {
         baseUrl: 'http://localhost:3000/uploads'

@@ -1,121 +1,101 @@
 #!/usr/bin/env node
 
-import fs from 'fs/promises'
+import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 
-const SITE_URL = 'https://airankbox.com'
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const projectRoot = path.resolve(__dirname, '..')
 
 /**
- * 生成站点地图
+ * 生成 XML sitemap
+ * 包含首页、工具详情页、资讯详情页、排行榜页面等
  */
 async function generateSitemap() {
-  console.log('🗺️ 开始生成sitemap.xml...')
+  console.log('🗺️ 开始生成 sitemap.xml...')
   
-  const urls = []
+  const siteUrl = 'https://airankbox.com'
+  const currentDate = new Date().toISOString()
   
-  // 静态页面
-  const staticPages = [
-    { url: '', changefreq: 'daily', priority: '1.0' }, // 首页
-    { url: '/ranking', changefreq: 'daily', priority: '0.9' },
-    { url: '/news', changefreq: 'daily', priority: '0.9' },
-    { url: '/search/tools', changefreq: 'weekly', priority: '0.7' },
-    { url: '/search/news', changefreq: 'weekly', priority: '0.7' },
-    { url: '/about', changefreq: 'monthly', priority: '0.5' },
-    { url: '/privacy', changefreq: 'monthly', priority: '0.3' },
-    { url: '/ads', changefreq: 'monthly', priority: '0.5' },
-    { url: '/submit-tool', changefreq: 'monthly', priority: '0.6' }
+  let urls = []
+  
+  // 1. 添加主要页面
+  const mainPages = [
+    { loc: '', changefreq: 'daily', priority: '1.0' }, // 首页
+    { loc: '/ranking', changefreq: 'daily', priority: '0.9' }, // 排行榜首页
+    { loc: '/news', changefreq: 'daily', priority: '0.8' }, // 资讯首页
   ]
   
-  staticPages.forEach(page => {
+  mainPages.forEach(page => {
     urls.push({
-      loc: `${SITE_URL}${page.url}`,
-      lastmod: new Date().toISOString().split('T')[0],
+      loc: `${siteUrl}${page.loc}`,
+      lastmod: currentDate,
       changefreq: page.changefreq,
       priority: page.priority
     })
   })
   
-  // 排行榜角色页面
-  const roles = [
-    'developer', 'content_creator', 'student', 'educator', 'decision_maker',
-    'designer', 'marketer', 'researcher', 'literature_heavy', 'data_analyst', 'customer_service'
-  ]
-  
-  roles.forEach(role => {
-    urls.push({
-      loc: `${SITE_URL}/ranking/${role}`,
-      lastmod: new Date().toISOString().split('T')[0],
-      changefreq: 'daily',
-      priority: '0.8'
+  // 2. 添加工具详情页
+  const toolsDataPath = path.join(projectRoot, 'public/data/tools')
+  if (fs.existsSync(toolsDataPath)) {
+    const toolFiles = fs.readdirSync(toolsDataPath).filter(file => file.endsWith('.json'))
+    console.log(`📄 发现 ${toolFiles.length} 个工具详情页`)
+    
+    toolFiles.forEach(file => {
+      const toolId = file.replace('.json', '')
+      if (toolId && toolId !== '') {
+        urls.push({
+          loc: `${siteUrl}/tools/${toolId}`,
+          lastmod: currentDate,
+          changefreq: 'weekly',
+          priority: '0.7'
+        })
+      }
     })
-  })
-  
-  // 分类排行榜页面
-  const categories = [
-    'overall', 'ai_writing', 'ai_image', 'ai_chat', 'ai_coding', 'ai_video', 'ai_design'
-  ]
-  
-  categories.forEach(category => {
-    urls.push({
-      loc: `${SITE_URL}/ranking/${category}`,
-      lastmod: new Date().toISOString().split('T')[0],
-      changefreq: 'daily',
-      priority: '0.8'
-    })
-  })
-  
-  try {
-    // 读取工具数据
-    const toolsData = await fs.readFile('public/data/homepage.json', 'utf-8')
-    const toolsJson = JSON.parse(toolsData)
-    
-    if (toolsJson.tools && Array.isArray(toolsJson.tools)) {
-      // 前1000个工具页面（优先热门工具）
-      const topTools = toolsJson.tools
-        .sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
-        .slice(0, 1000)
-      
-      topTools.forEach(tool => {
-        if (tool.id) {
-          urls.push({
-            loc: `${SITE_URL}/tools/${tool.id}`,
-            lastmod: new Date(tool.updated_at || tool.created_at || Date.now()).toISOString().split('T')[0],
-            changefreq: 'weekly',
-            priority: '0.7'
-          })
-        }
-      })
-      
-      console.log(`📊 添加了 ${topTools.length} 个工具页面到sitemap`)
-    }
-    
-    // 读取资讯数据
-    const newsData = await fs.readFile('public/data/news-list.json', 'utf-8')
-    const newsJson = JSON.parse(newsData)
-    
-    if (newsJson.data && Array.isArray(newsJson.data)) {
-      // 所有资讯页面
-      newsJson.data.forEach(news => {
-        if (news.id) {
-          urls.push({
-            loc: `${SITE_URL}/news/${news.id}`,
-            lastmod: new Date(news.updated_at || news.published_at || news.created_at || Date.now()).toISOString().split('T')[0],
-            changefreq: 'monthly',
-            priority: '0.6'
-          })
-        }
-      })
-      
-      console.log(`📰 添加了 ${newsJson.data.length} 个资讯页面到sitemap`)
-    }
-  } catch (error) {
-    console.warn('⚠️ 读取数据文件失败，只生成静态页面sitemap:', error.message)
   }
   
-  // 生成XML内容
+  // 3. 添加资讯详情页
+  const newsDataPath = path.join(projectRoot, 'public/data/news')
+  if (fs.existsSync(newsDataPath)) {
+    const newsFiles = fs.readdirSync(newsDataPath).filter(file => file.endsWith('.json'))
+    console.log(`📰 发现 ${newsFiles.length} 个资讯详情页`)
+    
+    newsFiles.forEach(file => {
+      const newsId = file.replace('.json', '')
+      if (newsId && newsId !== '') {
+        urls.push({
+          loc: `${siteUrl}/news/${newsId}`,
+          lastmod: currentDate,
+          changefreq: 'monthly',
+          priority: '0.6'
+        })
+      }
+    })
+  }
+  
+  // 4. 添加排行榜页面
+  const rankingDataPath = path.join(projectRoot, 'public/data/ranking')
+  if (fs.existsSync(rankingDataPath)) {
+    const rankingFiles = fs.readdirSync(rankingDataPath).filter(file => file.endsWith('.json'))
+    console.log(`🏆 发现 ${rankingFiles.length} 个排行榜页面`)
+    
+    rankingFiles.forEach(file => {
+      const categoryId = file.replace('.json', '')
+      if (categoryId && categoryId !== '') {
+        urls.push({
+          loc: `${siteUrl}/ranking/${categoryId}`,
+          lastmod: currentDate,
+          changefreq: 'daily',
+          priority: '0.8'
+        })
+      }
+    })
+  }
+  
+  // 5. 生成 XML 内容
   const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(url => `  <url>
     <loc>${url.loc}</loc>
     <lastmod>${url.lastmod}</lastmod>
@@ -123,59 +103,28 @@ ${urls.map(url => `  <url>
     <priority>${url.priority}</priority>
   </url>`).join('\n')}
 </urlset>`
+
+  // 6. 写入文件
+  const sitemapPath = path.join(projectRoot, 'public/sitemap.xml')
+  fs.writeFileSync(sitemapPath, xmlContent, 'utf8')
   
-  // 写入文件
-  await fs.writeFile('public/sitemap.xml', xmlContent, 'utf-8')
-  
-  console.log(`✅ sitemap.xml 生成成功，共 ${urls.length} 个URL`)
-  
-  // 生成sitemap索引文件（如果URL过多）
-  if (urls.length > 10000) {
-    console.log('📝 URL数量较多，生成sitemap索引文件...')
-    await generateSitemapIndex(urls)
-  }
+  console.log(`✅ sitemap.xml 生成完成！`)
+  console.log(`📊 总共包含 ${urls.length} 个页面:`)
+  console.log(`   - 主要页面: ${mainPages.length} 个`)
+  console.log(`   - 工具详情页: ${urls.filter(u => u.loc.includes('/tools/')).length} 个`)
+  console.log(`   - 资讯详情页: ${urls.filter(u => u.loc.includes('/news/')).length} 个`)
+  console.log(`   - 排行榜页面: ${urls.filter(u => u.loc.includes('/ranking/')).length} 个`)
+  console.log(`📍 文件保存至: ${sitemapPath}`)
 }
 
-/**
- * 生成sitemap索引文件
- */
-async function generateSitemapIndex(urls) {
-  const chunkSize = 10000
-  const chunks = []
-  
-  for (let i = 0; i < urls.length; i += chunkSize) {
-    chunks.push(urls.slice(i, i + chunkSize))
-  }
-  
-  // 生成分块的sitemap文件
-  for (let i = 0; i < chunks.length; i++) {
-    const chunk = chunks[i]
-    const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${chunk.map(url => `  <url>
-    <loc>${url.loc}</loc>
-    <lastmod>${url.lastmod}</lastmod>
-    <changefreq>${url.changefreq}</changefreq>
-    <priority>${url.priority}</priority>
-  </url>`).join('\n')}
-</urlset>`
-    
-    await fs.writeFile(`public/sitemap-${i + 1}.xml`, xmlContent, 'utf-8')
-  }
-  
-  // 生成索引文件
-  const indexContent = `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${chunks.map((_, i) => `  <sitemap>
-    <loc>${SITE_URL}/sitemap-${i + 1}.xml</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
-  </sitemap>`).join('\n')}
-</sitemapindex>`
-  
-  await fs.writeFile('public/sitemap.xml', indexContent, 'utf-8')
-  
-  console.log(`✅ 生成了 ${chunks.length} 个sitemap文件和1个索引文件`)
-}
+// 错误处理
+process.on('uncaughtException', (error) => {
+  console.error('❌ sitemap生成过程中发生错误:', error)
+  process.exit(1)
+})
 
 // 执行生成
-generateSitemap().catch(console.error)
+generateSitemap().catch(error => {
+  console.error('❌ sitemap生成失败:', error)
+  process.exit(1)
+})

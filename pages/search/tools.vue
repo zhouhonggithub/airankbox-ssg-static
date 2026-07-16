@@ -232,8 +232,8 @@
           </div>
 
           <!-- 加载状态 -->
-          <div v-if="pending" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <LoadingSpinner v-for="i in 9" :key="i" type="pulse" size="lg" />
+          <div v-if="pending">
+            <SkeletonSearch result-type="tools" :count="9" />
           </div>
 
           

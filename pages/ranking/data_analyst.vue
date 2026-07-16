@@ -86,8 +86,15 @@
             </div>
           </div>
 
-          <!-- 推荐工具 -->
-          <RecommendedTools :limit="6" />
+          <!-- 推荐工具 - 添加浮动效果 -->
+          <ClientOnly>
+            <FloatingScroll 
+              :top-offset="10"
+              :enabled="true"
+            >
+              <RecommendedTools :limit="8" />
+            </FloatingScroll>
+          </ClientOnly>
         </div>
 
         <!-- 右侧：排名列表 -->

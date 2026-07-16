@@ -78,10 +78,19 @@ export class LinkMatcher {
       aliases: tool.aliases || []
     })).filter(link => link.id && link.name)
     
-    // 合并静态和动态链接，动态链接优先
-    this.toolLinks = [...dynamicLinks, ...this.toolLinks.filter(
-      staticLink => !dynamicLinks.some(dynamicLink => dynamicLink.id === staticLink.id)
-    )]
+    // 🔧 修复：动态链接优先，并且按名称匹配覆盖静态配置
+    // 先移除静态配置中与动态数据名称相同的工具
+    const filteredStaticLinks = this.toolLinks.filter(staticLink => 
+      !dynamicLinks.some(dynamicLink => 
+        dynamicLink.name.toLowerCase() === staticLink.name.toLowerCase() ||
+        dynamicLink.id === staticLink.id
+      )
+    )
+    
+    // 合并动态链接和过滤后的静态链接
+    this.toolLinks = [...dynamicLinks, ...filteredStaticLinks]
+    
+    console.log(`LinkMatcher: 更新工具链接数据，动态工具=${dynamicLinks.length}个，静态工具=${filteredStaticLinks.length}个`)
   }
   
   /**
@@ -111,8 +120,19 @@ export class LinkMatcher {
         return false
       }
       
-      // 检查当前工具名称是否与工具名称匹配
-      if (tool.name.toLowerCase().replace(/[^a-z0-9]/g, '') === currentToolId.toLowerCase().replace(/[^a-z0-9]/g, '')) {
+      // 🔧 修复：检查工具名称是否与当前工具匹配（避免自链接）
+      // 通过工具名称匹配来避免自链接，比如当前是 com_kimi_com，工具名是 Kimi
+      if (tool.name.toLowerCase() === 'kimi' && currentToolId.toLowerCase().includes('kimi')) {
+        return false
+      }
+      if (tool.name.toLowerCase() === 'chatgpt' && currentToolId.toLowerCase().includes('chatgpt')) {
+        return false
+      }
+      if (tool.name.toLowerCase() === 'claude' && currentToolId.toLowerCase().includes('claude')) {
+        return false
+      }
+      // 通用匹配：如果工具名称包含在当前工具ID中，则跳过
+      if (currentToolId.toLowerCase().includes(tool.name.toLowerCase().replace(/[^a-z0-9]/g, ''))) {
         return false
       }
       
@@ -152,8 +172,14 @@ export class LinkMatcher {
         processedContent = processedContent.replace(regex, (match, p1) => {
           if (hasReplaced) return match // 只替换第一次匹配
           hasReplaced = true
-          console.log(`LinkMatcher: 为 "${p1}" 添加链接到 /tools/${tool.id}`)
-          return `<a href="/tools/${tool.id}" target="_blank" rel="noopener noreferrer" class="internal-link text-blue-600 hover:text-blue-800 underline">${p1}</a>`
+          
+          // 🔧 修复：使用实际的工具ID生成正确的URL
+          // 需要从动态工具数据中查找真实的工具ID
+          const actualToolId = this.findActualToolId(tool.name)
+          const toolUrl = actualToolId || tool.id
+          
+          console.log(`LinkMatcher: 为 "${p1}" 添加链接到 /tools/${toolUrl}`)
+          return `<a href="/tools/${toolUrl}" target="_blank" rel="noopener noreferrer" class="internal-link text-blue-600 hover:text-blue-800 underline">${p1}</a>`
         })
         
         // 如果已经替换了，跳出模式循环
@@ -162,6 +188,21 @@ export class LinkMatcher {
     }
     
     return processedContent
+  }
+  
+  /**
+   * 🔧 新增：查找工具的实际ID
+   * @param toolName 工具名称
+   * @returns 实际的工具ID
+   */
+  private findActualToolId(toolName: string): string | null {
+    // 从动态工具数据中查找匹配的工具
+    const dynamicTool = this.toolLinks.find(tool => 
+      tool.name.toLowerCase() === toolName.toLowerCase() && 
+      tool.id !== toolName.toLowerCase() // 确保不是静态配置的简化ID
+    )
+    
+    return dynamicTool ? dynamicTool.id : null
   }
   
   /**

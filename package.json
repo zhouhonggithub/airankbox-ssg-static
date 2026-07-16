@@ -5,12 +5,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev", 
-    "generate": "nuxt generate",
+    "build": "NODE_ENV=production nuxt build",
+    "dev": "nuxt dev",
+    "generate": "NODE_ENV=production nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "deploy": "./deploy.sh",
+    "deploy": "./scripts/deploy-static.sh",
     "deploy:full": "./build-deploy.sh",
     "deploy:server": "./scripts/deploy-server.sh",
     "deploy:static": "./scripts/deploy-static.sh",
@@ -22,7 +22,8 @@
     "update:status": "./update-deploy.sh status",
     "update:rollback": "./update-deploy.sh rollback",
     "update:setup": "./update-deploy.sh setup",
-    "webhook:start": "node scripts/webhook-deploy.mjs"
+    "webhook:start": "node scripts/webhook-deploy.mjs",
+    "deploy:cf": "./scripts/deploy-cloudflare.sh"
   },
   "dependencies": {
     "@floating-ui/vue": "^1.1.8",
@@ -33,14 +34,18 @@
     "@tailwindcss/typography": "^0.5.16",
     "axios": "^1.9.0",
     "better-sqlite3": "^12.2.0",
+    "dompurify": "^3.2.6",
     "express": "^5.1.0",
     "markdown-it": "^14.1.0",
+    "marked": "^16.1.2",
     "nuxt": "^3.14.159",
     "vue": "^3.5.18"
   },
   "devDependencies": {
     "@nuxt/devtools": "^1.6.0",
+    "@types/dompurify": "^3.0.5",
     "@types/markdown-it": "^14.1.2",
+    "@types/marked": "^5.0.2",
     "@types/node": "^22.15.17",
     "typescript": "^5.8.0"
   }

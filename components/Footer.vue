@@ -64,9 +64,9 @@
               
               <span class="text-gray-400">|</span>
               
-              <a href="mailto:contact@airankbox.com" 
+              <a href="mailto:airankbox@126.com" 
                  class="text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                contact@airankbox.com
+                airankbox@126.com
               </a>
             </div>
           </div>
@@ -179,8 +179,14 @@
       <!-- 版权信息 -->
       <div class="border-t border-gray-200 dark:border-gray-800 pt-6">
         <div class="flex flex-col md:flex-row items-center justify-between text-sm text-gray-500 dark:text-gray-400">
-          <div class="mb-2 md:mb-0">
+          <div class="mb-2 md:mb-0 text-center md:text-left">
             <p>© {{ currentYear }} AI RankBox. 保留所有权利。</p>
+            <p class="mt-1">
+              <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" 
+                 class="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                {{ brandConfig.icp }}
+              </a>
+            </p>
           </div>
           <div class="flex items-center space-x-4">
             <span>已收录 {{ toolCount.toLocaleString() }} 个AI工具</span>
@@ -241,6 +247,7 @@
 
 <script setup lang="ts">
 import { XMarkIcon } from '@heroicons/vue/24/outline';
+import { brandConfig } from '~/utils/brandConfig';
 
 // 响应式数据
 const showDisclaimer = ref(false);

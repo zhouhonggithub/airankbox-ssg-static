@@ -21,12 +21,7 @@
         <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/>
       </svg>
       <p class="text-gray-500 text-lg">暂无相似工具</p>
-      <!-- 🔍 调试信息 -->
-      <div class="mt-4 text-xs text-gray-400 bg-red-50 dark:bg-red-900 p-2 rounded">
-        🔧 SimilarTools: 数据为空或加载失败<br>
-        tools.length: {{ tools?.length || 0 }}<br>
-        pending: {{ pending }}
-      </div>
+      
     </div>
 
     <div v-else class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
@@ -148,7 +143,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  limit: 6,
+  limit: 10,  // 🔧 提高默认显示数量为10个
   category: ''
 })
 
@@ -158,46 +153,80 @@ import { getCategoryName } from '~/utils/categoryHelper'
 
 console.log('🔧 SimilarTools: 组件初始化')
 
-// 获取相似工具数据 - 使用homepage数据源
+// 🔧 修复：使用工具静态数据中的similar_tools字段
 const { data, pending } = await useLazyAsyncData('similar-tools', async () => {
-  console.log('🔧 SimilarTools: 开始获取数据...', {
+  console.log('🔧 SimilarTools: 开始获取静态similar_tools数据...', {
     toolId: props.toolId,
-    category: props.category,
     limit: props.limit
   })
   
   try {
-    console.log('🔧 SimilarTools: 尝试从 /api/data/hot-tools.json 获取数据')
-    
-    // 🔧 使用热门工具数据源
-    const response = await $fetch('/api/data/hot-tools.json')
-    
-    console.log('🔧 SimilarTools: API响应数据检查:', {
-      hasResponse: !!response,
-      responseKeys: response ? Object.keys(response) : [],
-      hasData: !!(response && response.data),
-      isDataArray: Array.isArray(response?.data),
-      dataLength: response?.data?.length || 0
+    if (!props.toolId) {
+      console.warn('🔧 SimilarTools: 没有toolId，无法获取相似工具')
+      return []
+    }
+
+    // 🔧 使用智能数据获取服务（已包含环境检测）
+    console.log('🔧 SimilarTools: 准备获取工具详情数据...', {
+      toolId: props.toolId,
+      currentEnv: process.env.NODE_ENV,
+      isDev: process.dev,
+      isClient: process.client,
+      isServer: process.server,
+      currentURL: typeof window !== 'undefined' ? window.location.href : 'server-side'
     })
     
-    if (response && Array.isArray(response.data)) {
-      console.log('🔧 SimilarTools: 原始数据第一个元素:', response.data[0])
+    const toolResponse = await staticToolsService.getToolDetail(props.toolId)
+    
+    console.log('🔧 SimilarTools: 工具详情API响应检查:', {
+      hasResponse: !!toolResponse,
+      hasData: !!(toolResponse && toolResponse.data),
+      hasSimilarTools: !!(toolResponse?.data?.similar_tools),
+      similarToolsCount: toolResponse?.data?.similar_tools?.length || 0,
+      responseKeys: toolResponse ? Object.keys(toolResponse) : [],
+      dataKeys: toolResponse?.data ? Object.keys(toolResponse.data) : []
+    })
+    
+    // 🔍 详细数据源追踪 - 尝试手动验证数据文件存在性
+    try {
+      const testPaths = [
+        `/data/tools/${props.toolId}.json`,
+        `/api/data/tools/${props.toolId}.json`
+      ]
       
-      // 获取所有工具数据
-      const allToolsData = response.data
+      for (const testPath of testPaths) {
+        try {
+          const testResponse = await $fetch(testPath)
+          console.log(`✅ SimilarTools: 数据源验证成功 - ${testPath}`, {
+            hasData: !!testResponse,
+            hasToolData: !!(testResponse?.data),
+            hasSimilarTools: !!(testResponse?.data?.similar_tools),
+            similarToolsCount: testResponse?.data?.similar_tools?.length || 0,
+            fileStructure: {
+              topLevel: testResponse ? Object.keys(testResponse) : [],
+              dataLevel: testResponse?.data ? Object.keys(testResponse.data) : []
+            }
+          })
+          break
+        } catch (pathError) {
+          console.warn(`❌ SimilarTools: 数据源验证失败 - ${testPath}:`, pathError.message)
+        }
+      }
+    } catch (verifyError) {
+      console.error('🔧 SimilarTools: 数据源验证过程失败:', verifyError)
+    }
+    
+    if (toolResponse && toolResponse.data && Array.isArray(toolResponse.data.similar_tools)) {
+      console.log('🔧 SimilarTools: 使用静态similar_tools数据')
       
-      // 过滤掉无效的工具（没有id或name的）
-      const validTools = allToolsData.filter((tool: any) => 
-        tool && tool.id && String(tool.id).trim() !== '' && tool.name && String(tool.name).trim() !== ''
-      )
-      
-      console.log('🔧 SimilarTools: 有效工具过滤结果:', {
-        originalCount: allToolsData.length,
-        validCount: validTools.length,
-        filteredOut: allToolsData.length - validTools.length
+      const similarTools = toolResponse.data.similar_tools
+      console.log('🔧 SimilarTools: 静态相似工具数据:', {
+        count: similarTools.length,
+        firstTool: similarTools[0]
       })
 
-      let processedTools = validTools.map((item: any) => ({
+      // 处理静态相似工具数据，确保格式统一
+      const processedTools = similarTools.slice(0, props.limit).map((item: any) => ({
         id: String(item.id),
         name: String(item.name || item.title || ''),
         description: String(item.description || item.summary || ''),
@@ -207,84 +236,53 @@ const { data, pending } = await useLazyAsyncData('similar-tools', async () => {
         subcategory_names: String(item.subcategory_names || ''),
         rolenames: String(item.rolenames || ''),
         tags: Array.isArray(item.tags) ? item.tags : 
-              (item.tags ? String(item.tags).split(',').filter(Boolean) : 
-              (item.subcategory ? String(item.subcategory).split(',').filter(Boolean) : [])),
+              (item.tags ? String(item.tags).split(',').filter(Boolean) : []),
         rating: Number(item.rating || item.score || 0),
         score: Number(item.score || item.rating || 0),
         view_count: Number(item.view_count || item.viewCount || 0),
         screenshots: Array.isArray(item.screenshots) ? item.screenshots : [],
         screenshot_url: String(item.screenshot_url || '')
       }))
-      
-      console.log('🔧 SimilarTools: 数据处理完成:', {
-        processedCount: processedTools.length,
-        firstProcessed: processedTools[0]
-      })
 
-      // 如果有当前工具ID，则排除当前工具
-      if (props.toolId) {
-        const beforeFilter = processedTools.length
-        processedTools = processedTools.filter((tool: any) => tool.id !== props.toolId)
-        console.log('🔧 SimilarTools: 排除当前工具:', {
-          currentToolId: props.toolId,
-          beforeFilter,
-          afterFilter: processedTools.length,
-          excluded: beforeFilter - processedTools.length
-        })
-      }
-
-      // 如果有分类筛选，优先显示同分类工具
-      if (props.category) {
-        const sameCategory = processedTools.filter((tool: any) => tool.category === props.category)
-        const otherCategory = processedTools.filter((tool: any) => tool.category !== props.category)
-        processedTools = [...sameCategory, ...otherCategory]
-        console.log('🔧 SimilarTools: 分类筛选结果:', {
-          category: props.category,
-          sameCategoryCount: sameCategory.length,
-          otherCategoryCount: otherCategory.length
-        })
-      }
-
-      // 限制数量
-      const finalTools = processedTools.slice(0, props.limit)
-
-      console.log('🔧 SimilarTools: 最终结果:', {
-        finalCount: finalTools.length,
-        limit: props.limit,
-        sampleTitles: finalTools.slice(0, 3).map(tool => tool.name)
-      })
-
-      console.log('🔧 SimilarTools: 数据处理完成，即将返回', finalTools.length, '个工具')
-      return finalTools
+      console.log('🔧 SimilarTools: 数据处理完成，返回', processedTools.length, '个相似工具')
+      return processedTools
     } else {
-      console.warn('🔧 SimilarTools: 数据格式不正确或为空')
+      console.warn('🔧 SimilarTools: 当前工具没有similar_tools数据或数据格式不正确')
       return []
     }
   } catch (error) {
-    console.error('🔧 SimilarTools: 获取数据失败:', {
+    console.error('🔧 SimilarTools: 获取静态similar_tools数据失败:', {
       error: error,
       message: error.message,
-      statusCode: error.statusCode,
-      statusMessage: error.statusMessage
+      toolId: props.toolId
     })
     return []
   }
 }, {
   server: true,
-  lazy: false,
+  lazy: true,  // 🔧 改为 lazy 模式避免阻塞
   default: () => [],
-  // 🔧 关键修复：确保服务端客户端数据一致性
-  key: `similar-tools-${props.toolId}-${props.category}-${props.limit}`,
+  key: `similar-tools-static-${props.toolId}-${props.limit}`,
   transform: (data) => {
-    // 确保返回的数据格式一致
     return data || []
-  }
+  },
+  // 🔧 添加静态模式优化
+  ssr: true,
+  dedupe: 'defer'
 })
 
 // 🔧 从 useLazyAsyncData 获取数据
 const tools = computed(() => {
   const result = data.value || []
-  console.log('🔧 SimilarTools: computed tools 计算结果:', result.length)
+  console.log('🔧 SimilarTools: computed tools 计算结果:', {
+    resultLength: result.length,
+    pending: pending.value,
+    hasData: !!data.value,
+    isClient: process.client,
+    isServer: process.server,
+    // 🔍 检查是否是内联数据（静态预渲染）
+    isInlineData: process.client && !!data.value && result.length > 0
+  })
   return result
 })
 
@@ -309,8 +307,22 @@ onMounted(() => {
     pending: pending.value,
     toolsCount: tools.value?.length || 0,
     hasTools: !!(tools.value && tools.value.length > 0),
-    data: data.value
+    rawDataValue: data.value,
+    isClient: process.client,
+    // 🔍 检查HTML中是否有内联数据
+    hasInlineScript: typeof document !== 'undefined' && 
+      document.querySelector('script[data-nuxt-data]') !== null,
+    // 🔍 检查 window.__NUXT__ 对象
+    hasNuxtData: typeof window !== 'undefined' && !!window.__NUXT__
   })
+  
+  // 🔍 如果没有数据但是应该有，手动触发刷新
+  if (process.client && (!data.value || !tools.value.length) && props.toolId) {
+    console.log('🔧 SimilarTools: 客户端检测到数据缺失，尝试手动刷新')
+    nextTick(() => {
+      refresh()
+    })
+  }
 })
 
 // 跳转到工具详情

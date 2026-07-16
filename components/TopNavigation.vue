@@ -1,30 +1,26 @@
 <template>
-  <div class="top-navigation bg-transparent hidden md:block">
+  <div class="top-navigation md:bg-transparent md:static md:border-0 fixed md:relative top-0 left-0 right-0 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 z-50 block">
     <div class="container mx-auto px-4">
       <div class="flex items-center h-10 md:h-14">
-        <!-- 左侧：导航收缩按钮和主导航菜单 -->
-        <div class="flex items-center space-x-6">
-          <!-- 桌面端导航收缩按钮 -->
-          <button
-            @click="toggleSidebar"
-            class="hidden md:block p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors sidebar-toggle-btn"
-          >
-            <!-- 动画图标：横三线变中间缩短 -->
-            <div class="w-5 h-5 flex flex-col justify-center items-center space-y-1">
-              <div class="hamburger-line" :class="{ collapsed: sidebarCollapsed }"></div>
-              <div
-                class="hamburger-line middle-line"
-                :class="{ collapsed: sidebarCollapsed }"
-              ></div>
-              <div class="hamburger-line" :class="{ collapsed: sidebarCollapsed }"></div>
+        <!-- 移动端：Logo + 菜单按钮 -->
+        <div class="md:hidden flex items-center justify-between w-full">
+          <NuxtLink to="/" class="flex items-center space-x-2" @click="closeMobileMenu">
+            <img
+              src="/images/logo.png"
+              alt="AI RankBox"
+              class="h-8 w-8 object-contain"
+            />
+            <div>
+              <div class="text-lg font-bold text-gray-900 dark:text-white">
+                AI RankBox
+              </div>
             </div>
-          </button>
-
+          </NuxtLink>
+          
           <!-- 移动端菜单按钮 -->
           <button
-            style="display: none"
             @click="toggleMobileMenu"
-            class="md:hidden p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 sidebar-toggle-btn"
+            class="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 sidebar-toggle-btn"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -41,6 +37,26 @@
               />
             </svg>
           </button>
+        </div>
+        
+        <!-- 左侧：导航收缩按钮和主导航菜单 -->
+        <div class="hidden md:flex items-center space-x-6">
+          <!-- 桌面端导航收缩按钮 -->
+          <button
+            @click="toggleSidebar"
+            class="hidden md:block p-2 rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 transition-colors sidebar-toggle-btn"
+          >
+            <!-- 动画图标：横三线变中间缩短 -->
+            <div class="w-5 h-5 flex flex-col justify-center items-center space-y-1">
+              <div class="hamburger-line" :class="{ collapsed: sidebarCollapsed }"></div>
+              <div
+                class="hamburger-line middle-line"
+                :class="{ collapsed: sidebarCollapsed }"
+              ></div>
+              <div class="hamburger-line" :class="{ collapsed: sidebarCollapsed }"></div>
+            </div>
+          </button>
+
 
           <!-- 主导航菜单 -->
           <nav class="hidden md:flex items-center space-x-6">
@@ -229,27 +245,81 @@
       <!-- 移动端菜单 -->
       <div
         v-show="mobileMenuOpen"
-        class="md:hidden border-t border-gray-200 dark:border-gray-700 py-1 md:py-2"
+        class="md:hidden border-t border-gray-200 dark:border-gray-700 py-2 bg-white dark:bg-gray-800 shadow-lg relative z-50"
       >
         <div class="space-y-1">
+          <!-- 首页 -->
           <NuxtLink to="/" class="mobile-nav-link" @click="closeMobileMenu">
-            AI工具首页
+            <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"/>
+            </svg>
+            首页
           </NuxtLink>
-          <NuxtLink to="/news" class="mobile-nav-link" @click="closeMobileMenu">
-            AI资讯
-          </NuxtLink>
+          
+          <!-- 所有工具 -->
+          <div>
+            <button 
+              @click="toggleToolsSubmenu" 
+              class="mobile-nav-link w-full flex items-center justify-between"
+            >
+              <div class="flex items-center">
+                <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 9a2 2 0 00-2 2v2a2 2 0 002 2m0 0h14m-14 0v4a2 2 0 002 2h10a2 2 0 002-2v-4"/>
+                </svg>
+                所有工具
+              </div>
+              <svg 
+                class="h-4 w-4 transition-transform duration-200" 
+                :class="{ 'rotate-180': showToolsSubmenu }"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+            
+            <!-- 工具子菜单 -->
+            <div v-show="showToolsSubmenu" class="ml-4 mt-1 space-y-1 bg-gray-50 dark:bg-gray-700 rounded-md p-2">
+              <!-- 热门工具 -->
+              <button @click="scrollToMobileCategory('hot')" class="mobile-submenu-link">
+                <span v-html="getIconComponent('fire')" class="w-4 h-4 mr-2 flex-shrink-0"></span>
+                热门工具
+              </button>
+              
+              <!-- 最新收录 -->
+              <button @click="scrollToMobileCategory('latest')" class="mobile-submenu-link">
+                <span v-html="getIconComponent('plus')" class="w-4 h-4 mr-2 flex-shrink-0"></span>
+                最新收录
+              </button>
+              
+              <!-- 动态分类 -->
+              <button 
+                v-for="category in mainCategories" 
+                :key="category.id" 
+                @click="scrollToMobileCategory(category.code)" 
+                class="mobile-submenu-link"
+              >
+                <span v-html="getCategoryIcon(category)" class="w-4 h-4 mr-2 flex-shrink-0"></span>
+                {{ category.name }}
+              </button>
+            </div>
+          </div>
+          
+          <!-- 排行榜 -->
           <NuxtLink to="/ranking" class="mobile-nav-link" @click="closeMobileMenu">
-            AI排行榜
+            <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
+            </svg>
+            排行榜
           </NuxtLink>
-          <NuxtLink to="/submit-tool" class="mobile-nav-link" @click="closeMobileMenu">
-            提交AI工具
-          </NuxtLink>
-          <NuxtLink to="/advertising" class="mobile-nav-link" @click="closeMobileMenu">
+          
+          <!-- 广告合作 -->
+          <button @click="handleNavClick('/advertising')" class="mobile-nav-link w-full flex items-center">
+            <svg class="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+            </svg>
             广告合作
-          </NuxtLink>
-          <NuxtLink to="/about" class="mobile-nav-link" @click="closeMobileMenu">
-            关于我们
-          </NuxtLink>
+          </button>
         </div>
       </div>
     </div>
@@ -258,21 +328,118 @@
 
 <script setup lang="ts">
 import { brandConfig } from '~/utils/brandConfig'
+import { staticDataService } from '~/utils/staticDataService'
+import { getIconComponent } from '~/utils/iconService'
 
 // 移动端菜单状态
 const mobileMenuOpen = ref(false)
+const showToolsSubmenu = ref(false)
 
 // 侧边栏收缩状态 - 使用全局状态管理
 const sidebarCollapsed = ref(false)
 
+// 主分类数据
+const mainCategories = ref<any[]>([])
+
+// 获取静态分类数据
+const { data: categoriesData } = await useLazyAsyncData('mobile-nav-categories', async () => {
+  try {
+    return await staticDataService.getCategories()
+  } catch (error) {
+    console.error('获取移动端导航分类数据失败:', error)
+    return { success: false, data: [], total: 0 }
+  }
+})
+
+// 初始化分类数据
+const updateCategories = () => {
+  if (categoriesData.value && categoriesData.value.success && categoriesData.value.data) {
+    const allCategories = categoriesData.value.data
+    const level1Categories = allCategories
+      .filter((cat: any) => cat.level === 1)
+      .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
+    
+    mainCategories.value = level1Categories
+  }
+}
+
+// 初始更新
+updateCategories()
+
+// 监听数据变化
+watch(categoriesData, updateCategories, { deep: true })
+
+// 获取当前路由
+const route = useRoute()
+
 // 切换移动端菜单
 const toggleMobileMenu = () => {
   mobileMenuOpen.value = !mobileMenuOpen.value
+  if (!mobileMenuOpen.value) {
+    showToolsSubmenu.value = false
+  }
 }
 
 // 关闭移动端菜单
 const closeMobileMenu = () => {
   mobileMenuOpen.value = false
+  showToolsSubmenu.value = false
+}
+
+// 切换工具子菜单
+const toggleToolsSubmenu = () => {
+  showToolsSubmenu.value = !showToolsSubmenu.value
+}
+
+// 移动端分类导航
+const scrollToMobileCategory = (categoryId: string) => {
+  closeMobileMenu()
+  
+  if (route.path !== '/') {
+    navigateTo('/')
+    nextTick(() => {
+      setTimeout(() => {
+        const element = document.getElementById(categoryId)
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      }, 300)
+    })
+  } else {
+    setTimeout(() => {
+      const element = document.getElementById(categoryId)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
+  }
+}
+
+// 获取分类图标 - 与侧边栏保持一致
+const getCategoryIcon = (category: any): string => {
+  const iconMapping: Record<string, string> = {
+    'i-heroicons-pencil-square': 'pencil-square',
+    'i-heroicons-photo': 'photo',
+    'i-heroicons-code-bracket': 'code-bracket',
+    'i-heroicons-academic-cap': 'academic-cap',
+    'i-heroicons-musical-note': 'musical-note',
+    'i-heroicons-film': 'film',
+    'i-heroicons-chat-bubble-left-right': 'chat-bubble',
+    'i-heroicons-paint-brush': 'paint-brush',
+    'i-heroicons-clipboard-document-check': 'clipboard-document-check',
+    'i-heroicons-cpu-chip': 'server',
+    'i-heroicons-shield-check': 'shield-check',
+    'i-heroicons-magnifying-glass': 'beaker',
+    'i-heroicons-language': 'beaker',
+    'i-heroicons-rectangle-group': 'server',
+    'i-heroicons-folder': 'folder',
+    'default': 'fire'
+  }
+  
+  const iconClass = category?.icon_class || 'default'
+  const iconName = iconMapping[iconClass] || iconMapping['default']
+  
+  return getIconComponent(iconName)
 }
 
 // 切换侧边栏收缩状态
@@ -325,8 +492,8 @@ defineExpose({
 
 .nav-link {
   @apply flex items-center px-3 py-2 font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700 rounded-md transition-colors;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
 }
 
 /* 移除首页链接的特殊样式 */
@@ -343,13 +510,22 @@ defineExpose({
 }
 
 .mobile-nav-link {
-  @apply block px-4 py-1.5 md:py-2 font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors;
+  @apply flex items-center px-4 py-1.5 md:py-2 font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors;
   font-size: 0.89rem;
   font-weight: 500;
 }
 
 .mobile-nav-link.router-link-active {
   @apply text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20;
+}
+
+.mobile-submenu-link {
+  @apply w-full flex items-center px-3 py-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-600 rounded-md transition-colors;
+  font-weight: 500;
+}
+
+.mobile-submenu-link:deep(svg) {
+  color: inherit;
 }
 
 /* 下拉菜单z-index */

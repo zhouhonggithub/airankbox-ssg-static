@@ -7,11 +7,11 @@ export default defineNuxtConfig({
   
   // SSG优化配置
   nitro: {
-    // 开发模式不使用static预设
-    ...(process.env.NODE_ENV === 'production' ? { preset: 'static' } : {}),
+    // 强制使用static预设进行SSG构建
+    preset: 'static',
     output: {
-      dir: 'dist',
-      publicDir: 'dist/public'
+      dir: 'dist'
+      // 移除自定义publicDir，让Nuxt自动处理
     },
     prerender: {
       // 基础路由配置
@@ -175,7 +175,7 @@ export default defineNuxtConfig({
       } else if (envConfig.staticData.source === 'generate') {
         // 本地环境：从本地数据库生成
         console.log('🔄 本地环境：从本地数据库生成数据...')
-        execSync('node scripts/build-data-from-db.mjs', { stdio: 'inherit' })
+        execSync(`DATABASE_PATH=${envConfig.database.path} node scripts/build-data-from-db.mjs`, { stdio: 'inherit' })
       }
       
       // 生成静态路由
@@ -308,6 +308,9 @@ export default defineNuxtConfig({
   
   // SSG配置
   ssr: true,
+  
+  // 强制SSG模式
+  target: 'static',
   
   // 预渲染配置
   experimental: {

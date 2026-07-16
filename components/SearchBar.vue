@@ -208,35 +208,41 @@ onMounted(() => {
 }
 
 .search-input {
-  @apply w-full pl-12 pr-4 py-5 rounded-2xl text-gray-700 dark:text-gray-200
-  bg-gray-50 dark:bg-gray-800/50 focus:outline-none focus:ring-0
-  text-lg transition-all duration-300 border-0
+  @apply w-full pl-6 pr-4 py-5 rounded-xl text-gray-700 dark:text-gray-200
+  bg-white dark:bg-gray-800/50 border focus:outline-none focus:ring-0
+  text-lg transition-all duration-300 
   placeholder-gray-400 dark:placeholder-gray-500;
   backdrop-filter: blur(10px);
   box-shadow: none;
-  height: 54px;
+  height: 50px;
   position: relative;
   z-index: 1;
 }
 
+.search-input:hover {
+  @apply border-blue-500 dark:border-blue-400;
+}
+
 .search-input:focus {
-  @apply bg-white dark:bg-gray-700/50 rounded-2xl;
-  box-shadow: 0 8px 32px 0 rgba(59, 130, 246, 0.25);
+  @apply bg-white  dark:bg-gray-700/50 rounded-xl border-blue-500 dark:border-blue-400;
+  box-shadow: none;
   outline: none !important;
-  border: none !important;
 }
 
 .search-input.dark-input {
-  @apply text-white bg-white/10 placeholder-white/50 border-0;
+  @apply text-white bg-white/10 placeholder-white/50 border border-white/20;
   backdrop-filter: blur(20px);
   box-shadow: none;
 }
 
+.search-input.dark-input:hover {
+  @apply border-white/30;
+}
+
 .search-input.dark-input:focus {
-  @apply bg-white/15 rounded-2xl;
-  box-shadow: 0 8px 25px rgba(255, 255, 255, 0.1);
+  @apply bg-white/15 rounded-2xl border-blue-400;
+  box-shadow: none;
   outline: none;
-  border: none;
 }
 
 .search-btn {

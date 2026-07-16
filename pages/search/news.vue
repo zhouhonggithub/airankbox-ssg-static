@@ -51,8 +51,8 @@
 
         <!-- 右侧：搜索结果 -->
         <div class="lg:col-span-3">
-          <div v-if="pending" class="space-y-6">
-            <LoadingSpinner v-for="i in 5" :key="i" type="pulse" size="lg" />
+          <div v-if="pending">
+            <SkeletonSearch result-type="news" :count="5" />
           </div>
 
           <div v-else-if="filteredNews.length === 0" class="text-center py-16">

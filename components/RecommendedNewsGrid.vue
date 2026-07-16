@@ -12,8 +12,8 @@
       </h2>
     </div>
 
-    <!-- 推荐新闻九宫格 -->
-    <div class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-3 md:gap-4">
+    <!-- 推荐新闻九宫格布局（固定3行3列，显示9条资讯） -->
+    <div class="grid grid-cols-3 gap-3 md:gap-4">
       <div
         v-for="(news, index) in displayNews"
         :key="news.id"
@@ -59,16 +59,16 @@
     </div>
 
     <!-- 加载状态 -->
-    <div v-if="loading" class="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-3 gap-3 md:gap-4">
+    <div v-if="loading" class="grid grid-cols-3 gap-3 md:gap-4">
       <div
         v-for="i in 9"
         :key="i"
-        class="relative bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden animate-pulse"
+        class="relative bg-gray-200 dark:bg-gray-700 rounded-lg overflow-hidden"
       >
-        <div class="w-full h-32 md:h-28 lg:h-32 bg-gray-300 dark:bg-gray-600"></div>
+        <SkeletonLoader width="100%" height="128" rounded-lg />
         <div class="absolute bottom-0 left-0 right-0 p-2 md:p-3">
-          <div class="h-3 bg-gray-300 dark:bg-gray-600 rounded mb-2"></div>
-          <div class="h-2 bg-gray-300 dark:bg-gray-600 rounded w-3/4"></div>
+          <SkeletonLoader width="100%" height="12" rounded class="mb-2" />
+          <SkeletonLoader width="75%" height="8" rounded />
         </div>
       </div>
     </div>
@@ -104,9 +104,15 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false
 })
 
-// 计算属性：显示的新闻（最多9个）
+// 🔧 计算属性：显示的新闻（固定9个，九宫格布局）
 const displayNews = computed(() => {
-  return props.news.slice(0, 9)
+  const newsArray = props.news || []
+  // 固定显示9条资讯，九宫格布局（3行3列）
+  if (newsArray.length < 9) {
+    console.warn(`🔧 推荐资讯数量不足：${newsArray.length} < 9，建议增加推荐资讯数量`)
+    return newsArray
+  }
+  return newsArray.slice(0, 9) // 🔧 固定显示9条推荐资讯（九宫格）
 })
 
 // 格式化日期

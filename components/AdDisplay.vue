@@ -127,20 +127,22 @@ const handleAdClick = () => {
   }
 }
 
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
+
 // 记录广告点击统计
 const trackAdClick = async () => {
   if (!currentAd.value) return
   
   try {
-    // 发送点击统计到后端API (如果需要)
-    await $fetch('/api/ads/click', {
-      method: 'POST',
-      body: {
-        adId: currentAd.value.id,
-        position: props.position,
-        timestamp: new Date().toISOString()
-      }
-    })
+    // 使用Analytics服务记录广告点击
+    await analytics.trackAdClick(
+      String(currentAd.value.id),
+      currentAd.value.title || '广告',
+      props.position,
+      currentAd.value.target_url || ''
+    )
   } catch (error) {
     console.warn('广告点击统计失败:', error)
   }
@@ -165,14 +167,11 @@ const trackAdView = async () => {
   if (!currentAd.value) return
   
   try {
-    await $fetch('/api/ads/view', {
-      method: 'POST',
-      body: {
-        adId: currentAd.value.id,
-        position: props.position,
-        timestamp: new Date().toISOString()
-      }
-    })
+    // 使用Analytics服务记录广告展示
+    await analytics.trackAdView(
+      String(currentAd.value.id),
+      props.position
+    )
   } catch (error) {
     console.warn('广告展示统计失败:', error)
   }

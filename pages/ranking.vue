@@ -59,8 +59,15 @@
           <!-- 广告位 - 排行榜左下方 -->
           <AdDisplay position="ranking_left_bottom" />
 
-          <!-- 推荐工具 -->
-          <RecommendedTools :limit="6" />
+          <!-- 推荐工具 - 添加浮动效果 -->
+          <ClientOnly>
+            <FloatingScroll 
+              :top-offset="10"
+              :enabled="true"
+            >
+              <RecommendedTools :limit="8" />
+            </FloatingScroll>
+          </ClientOnly>
         </div>
 
         <!-- 右侧：排名列表 -->
@@ -229,6 +236,10 @@
 <script setup lang="ts">
 import type { Tool } from '~/types/tools'
 
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
+
 // 动态SEO数据
 const seoTitle = ref('AI工具排行榜 - 权威AI工具评测排名')
 const seoDescription = ref('基于用户评价和专业评测的AI工具权威排行榜，涵盖各个领域的优质AI工具推荐。')
@@ -236,6 +247,11 @@ const pageTitle = ref('AI工具排行榜')
 
 // 更新SEO信息的函数
 const updateSEO = () => {
+  console.log('🏆 排行榜页面: 更新SEO信息:', {
+    activeRole: activeRole.value,
+    rolesCount: roles.value.length
+  })
+  
   const currentRoleData = roles.value.find(r => r.id === activeRole.value)
   if (currentRoleData && activeRole.value !== 'all') {
     pageTitle.value = `${currentRoleData.name}AI工具排行榜`
@@ -281,31 +297,19 @@ const aiModels = [
   }
 ]
 
-// 用户角色数据 - 从静态数据获取
-const roles = ref([{ id: 'all', name: '通用机器人', code: 'all' }])
-
-// 加载角色数据
-const loadRoles = async () => {
-  try {
-    const rolesData = await $fetch('/api/data/roles.json') as any
-    const roleList = rolesData.data || []
-    roles.value = [
-      { id: 'all', name: '通用机器人', code: 'all' },
-      ...roleList.map((role: any) => ({
-        id: role.code,
-        name: role.name,
-        code: role.code,
-        sceneText: role.sceneText,
-        roleIcon: role.roleIcon
-      }))
-    ]
-  } catch (error) {
-    console.error('加载角色数据失败:', error)
-  }
-}
-
-// 在组件初始化时加载角色数据
-await loadRoles()
+// 用户角色数据 - 从 useLazyAsyncData 结果中获取
+const roles = computed(() => {
+  const result = data.value?.roles || [{ id: 'all', name: '通用机器人', code: 'all' }]
+  console.log('🎭 排行榜页面: computed roles 计算结果:', {
+    resultLength: result.length,
+    pending: pending.value,
+    hasData: !!data.value,
+    isClient: process.client,
+    isServer: process.server,
+    roleNames: result.map(r => r.name)
+  })
+  return result
+})
 
 // 导入 API 服务
 import { staticRankingService } from '~/utils/staticDataService'
@@ -325,12 +329,24 @@ const displayedTools = ref<any[]>([])
 const loadRankingData = async (role: string) => {
   try {
     const roleParam = role === 'all' ? 'overall' : role
-    console.log('Loading ranking data for role:', roleParam)
+    console.log('🏆 排行榜页面: 开始加载排行榜数据', {
+      originalRole: role,
+      roleParam,
+      limit: 50
+    })
     
     const rankingData = await staticRankingService.getRankingData(roleParam, 50)
     
+    console.log('🏆 排行榜页面: 排行榜数据响应:', {
+      hasRankingData: !!rankingData,
+      success: rankingData?.success,
+      dataLength: Array.isArray(rankingData?.data) ? rankingData.data.length : 0,
+      category: rankingData?.category,
+      categoryName: rankingData?.category_name
+    })
+    
     if (!rankingData || !rankingData.success) {
-      console.warn('Ranking data not successful:', rankingData)
+      console.warn('🏆 排行榜页面: 排行榜数据获取失败:', rankingData)
       return []
     }
     
@@ -351,22 +367,72 @@ const loadRankingData = async (role: string) => {
         created_at: tool.created_at || tool.createdAt
       })) : []
 
-    console.log('Processed tools:', processedTools.length)
+    console.log('🏆 排行榜页面: 数据处理完成:', {
+      processedToolsCount: processedTools.length,
+      firstTool: processedTools[0],
+      sampleNames: processedTools.slice(0, 3).map(t => t.name)
+    })
+    
     return processedTools
   } catch (error) {
-    console.error('获取排行榜数据失败:', error)
+    console.error('🏆 排行榜页面: 获取排行榜数据失败:', error)
     return []
   }
 }
 
-// 静态数据加载 - 使用默认角色
+// 静态数据加载 - 将角色数据也纳入 useLazyAsyncData 以确保内联
 const { pending, data, refresh } = await useLazyAsyncData('ranking-initial', async () => {
+  console.log('🏆 排行榜页面: useLazyAsyncData 开始执行')
+  
+  // 在 useLazyAsyncData 中获取角色数据，确保内联到HTML
+  const rolesData = await staticRankingService.getAvailableRankingCategories()
+  
+  let rolesList = [{ id: 'all', name: '通用机器人', code: 'all' }]
+  
+  if (rolesData && rolesData.success && Array.isArray(rolesData.data)) {
+    const roleCategories = rolesData.data.filter((cat: any) => cat.type === 'role')
+    rolesList = [
+      { id: 'all', name: '通用机器人', code: 'all' },
+      ...roleCategories.map((role: any) => ({
+        id: role.code,
+        name: role.name,
+        code: role.code,
+        sceneText: role.description,
+        roleIcon: role.roleIcon
+      }))
+    ]
+  }
+  
+  console.log('🏆 排行榜页面: useLazyAsyncData 角色数据处理完成:', {
+    rolesCount: rolesList.length,
+    roleNames: rolesList.map(r => r.name)
+  })
+  
   const tools = await loadRankingData(activeRole.value)
-  return { tools, role: activeRole.value }
+  
+  return { 
+    tools, 
+    roles: rolesList,
+    role: activeRole.value 
+  }
+}, {
+  server: true,
+  lazy: true,  // 改为 lazy 避免阻塞
+  default: () => ({ tools: [], roles: [{ id: 'all', name: '通用机器人', code: 'all' }], role: 'all' }),
+  key: 'ranking-data',
+  // 确保 SSR 和客户端一致性
+  ssr: true,
+  dedupe: 'defer'
 })
 
 // 更新显示的工具数据
 const updateDisplayedTools = () => {
+  console.log('🏆 排行榜页面: 更新显示工具数据:', {
+    hasData: !!data.value,
+    hasTools: !!(data.value?.tools),
+    toolsCount: Array.isArray(data.value?.tools) ? data.value.tools.length : 0
+  })
+  
   if (data.value?.tools) {
     displayedTools.value = data.value.tools
     totalPages.value = 1
@@ -417,10 +483,46 @@ watch(
 
 // 页面挂载后确保数据正确加载
 onMounted(() => {
+  console.log('🏆 排行榜页面: 组件已挂载，当前数据状态:', {
+    pending: pending.value,
+    hasData: !!data.value,
+    hasRoles: !!(data.value?.roles),
+    hasTools: !!(data.value?.tools),
+    rolesCount: Array.isArray(data.value?.roles) ? data.value.roles.length : 0,
+    toolsCount: Array.isArray(data.value?.tools) ? data.value.tools.length : 0,
+    isClient: process.client,
+    // 🔍 检查HTML中是否有内联数据
+    hasInlineScript: typeof document !== 'undefined' && 
+      document.querySelector('script[data-nuxt-data]') !== null,
+    // 🔍 检查 window.__NUXT__ 对象
+    hasNuxtData: typeof window !== 'undefined' && !!window.__NUXT__
+  })
+  
+  // 🔍 如果没有数据但是应该有，手动触发刷新
+  if (process.client && (!data.value || !data.value.roles || data.value.roles.length <= 1)) {
+    console.log('🏆 排行榜页面: 客户端检测到角色数据缺失，尝试手动刷新')
+    nextTick(() => {
+      refresh()
+    })
+  }
+  
   // 先初始化角色
   initializeRoleFromPath()
   updateDisplayedTools()
   updateSEO()
+  
+  // 🔧 Analytics页面访问跟踪
+  const pageTracker = analytics.trackPageView('ranking', '/ranking', pageTitle.value)
+  
+  // 自动UTM跟踪
+  analytics.autoTrackUTM()
+  
+  // 页面卸载时停止跟踪
+  onUnmounted(() => {
+    if (pageTracker && pageTracker.stop) {
+      pageTracker.stop()
+    }
+  })
 })
 
 // 获取角色痛点描述

@@ -86,7 +86,7 @@
             </div>
           </div>
 
-          <!-- 推荐工具 -->
+          <!-- 推荐工具 - 添加浮动效果 -->
           <RecommendedTools :limit="6" />
         </div>
 

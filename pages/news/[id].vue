@@ -1,7 +1,7 @@
 <template>
   <div class="news-detail-page">
     <div v-if="pending" class="container mx-auto px-4 py-8">
-      <LoadingSpinner type="pulse" size="xl" center />
+      <SkeletonDetail type="news" />
     </div>
 
     <div v-else-if="!news" class="container mx-auto px-4 py-8 text-center">
@@ -82,13 +82,35 @@
                   <span>{{ formatDate(news.published_at) }}</span>
                 </div>
 
-                <!-- 阅读时间 -->
-                <div class="flex items-center space-x-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                
+                <!-- 点赞按钮 -->
+                <button
+                  @click="handleNewsLike"
+                  :class="[
+                    'inline-flex items-center px-3 py-1 text-sm font-medium rounded-md transition-all duration-300 transform',
+                    isLiked 
+                      ? 'bg-red-500 text-white border border-red-500 scale-110' 
+                      : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 hover:scale-105',
+                    isLiking ? 'animate-pulse' : ''
+                  ]"
+                  :disabled="isLiking"
+                >
+                  <svg 
+                    :class="[
+                      'w-4 h-4 mr-1 transition-all duration-300',
+                      isLiked ? 'fill-current animate-bounce' : 'fill-none',
+                      isLiking ? 'animate-spin' : ''
+                    ]" 
+                    stroke="currentColor" 
+                    viewBox="0 0 24 24"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                   </svg>
-                  <span>{{ estimatedReadTime }} 分钟阅读</span>
-                </div>
+                  <span class="transition-all duration-300">
+                    {{ isLiking ? '点赞中...' : (isLiked ? '已点赞' : '点赞') }}
+                    {{ displayLikeCount > 0 ? displayLikeCount : '' }}
+                  </span>
+                </button>
                 
                 <!-- 分享按钮 -->
                 <button
@@ -107,16 +129,16 @@
                 <span
                   v-for="tag in processedTags"
                   :key="tag"
-                  class="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-sm rounded-full cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
+                  class="px-2 py-1 bg-blue-100 rounded dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-xs cursor-pointer hover:bg-blue-200 dark:hover:bg-blue-800 transition-colors"
                   @click="searchByTag(tag)"
                 >
-                  {{ tag }}
+                  #{{ tag }}
                 </span>
               </div>
 
               <!-- 正文内容 -->
-              <div v-if="news.content" class="mb-6">
-                <div class="prose prose-lg dark:prose-invert max-w-none news-content" v-html="formatNewsContent(news.content)"></div>
+              <div v-if="news.content" class="mb-6 mt-12">
+                <div class="prose prose-lg dark:prose-invert max-w-none" v-html="formatNewsContent(news.content)"></div>
               </div>
 
               <!-- 查看原文按钮 -->
@@ -146,22 +168,26 @@
           <!-- 广告位 - 资讯详情页下方 -->
           <AdDisplay position="news_detail_bottom" />
 
-          <!-- 最新资讯组件 -->
+          <!-- 最新资讯组件 - 静态显示 -->
           <LatestNews :limit="5" />
 
-          <!-- 推荐工具组件 -->
-          <RecommendedTools :limit="6" />
+          <!-- 推荐工具组件 - CSS悬浮效果 -->
+          <div style="position: sticky; top: 10px; z-index: 20;">
+            <RecommendedTools :limit="8" />
+          </div>
         </div>
       </div>
 
       <!-- 底部：推荐内容区域 -->
       <div class="mt-12">
         <!-- 新闻推荐 -->
-        <RelatedNewsRecommendation 
-          :current-news-id="newsId" 
-          :category="news?.category" 
-          :limit="6" 
-        />
+        <div id="recommended-reading-section">
+          <RelatedNewsRecommendation 
+            :current-news-id="newsId" 
+            :category="news?.category" 
+            :limit="6" 
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -193,6 +219,10 @@ const getCategoryName = (category: string) => {
 // 导入 API 服务
 import { staticNewsService } from '~/utils/staticDataService'
 import { mockNews } from '~/data/mockNews'
+
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
 
 // 🔧 移除响应式数据定义，改用computed从统一数据源获取
 // const news = ref<AINews | null>(null)
@@ -229,42 +259,43 @@ const mockLatestNews = [
 
 
 
-// 🔧 修复hydration不匹配 - 独立数据获取，标准化数据结构
-const { data: newsData, pending } = await useLazyAsyncData(`news-detail-${newsId}`, async () => {
+// 🔧 修复客户端导航数据加载问题 - 使用refreshCookie确保客户端导航时数据刷新
+const refreshCookie = useCookie('news-refresh', { default: () => Date.now() })
+const { data: newsData, pending, refresh } = await useLazyAsyncData(`news-detail-${newsId}-${refreshCookie.value}`, async () => {
   // 独立获取资讯详情，确保数据结构一致
   let newsDetail = null
   
-  // 1. 优先从资讯详情文件获取
+  // 1. 优先使用静态数据服务获取资讯详情
   try {
-    const response = await $fetch(`/api/data/news/${newsId}.json`)
-    if (response && (response.data || response.id)) {
-      newsDetail = response.data || response
+    const response = await staticNewsService.getNewsDetail(newsId)
+    if (response) {
+      newsDetail = response
     }
   } catch (error) {
-    // 继续其他方法
+    console.warn('静态数据服务获取资讯失败，尝试备用方法:', error)
   }
   
   // 2. 如果没有专门文件，从资讯列表获取
   if (!newsDetail) {
     try {
-      const listResponse = await $fetch('/api/data/news-list.json')
-      if (listResponse && listResponse.data) {
+      const listResponse = await staticNewsService.getAllNews()
+      if (listResponse && listResponse.success && listResponse.data) {
         newsDetail = listResponse.data.find((n: any) => n.id?.toString() === newsId)
       }
     } catch (error) {
-      // 继续其他方法
+      console.warn('从资讯列表获取失败:', error)
     }
   }
   
   // 3. 从推荐资讯中查找
   if (!newsDetail) {
     try {
-      const featuredResponse = await $fetch('/api/data/featured-news.json')
-      if (featuredResponse && featuredResponse.data) {
+      const featuredResponse = await staticNewsService.getFeaturedNews()
+      if (featuredResponse && featuredResponse.success && featuredResponse.data) {
         newsDetail = featuredResponse.data.find((n: any) => n.id?.toString() === newsId)
       }
     } catch (error) {
-      // 继续其他方法
+      console.warn('从推荐资讯获取失败:', error)
     }
   }
   
@@ -275,7 +306,7 @@ const { data: newsData, pending } = await useLazyAsyncData(`news-detail-${newsId
     })
   }
   
-  // 🔧 标准化数据结构，确保服务端客户端一致
+  // 🔧 标准化数据结构，确保服务端客户端一致，包含SEO字段
   const standardizedNews = {
     id: Number(newsDetail.id),
     title: String(newsDetail.title || ''),
@@ -295,14 +326,23 @@ const { data: newsData, pending } = await useLazyAsyncData(`news-detail-${newsId
     is_featured: Number(newsDetail.is_featured || newsDetail.featured || 0),
     content_type: String(newsDetail.content_type || newsDetail.contentType || ''),
     status: String(newsDetail.status || ''),
-    created_at: String(newsDetail.created_at || newsDetail.createdAt || '')
+    created_at: String(newsDetail.created_at || newsDetail.createdAt || ''),
+    // 🔧 添加SEO字段
+    seo_keywords: Array.isArray(newsDetail.seo_keywords) ? newsDetail.seo_keywords : [],
+    meta_description: String(newsDetail.meta_description || ''),
+    seo_title: String(newsDetail.seo_title || ''),
+    canonical_url: String(newsDetail.canonical_url || ''),
+    // 🔧 添加其他可能需要的字段
+    pub_date: String(newsDetail.pub_date || newsDetail.published_at || newsDetail.publishedAt || newsDetail.created_at || '')
   }
   
   // 🔧 独立获取侧边栏数据，确保数据结构一致
   let latestNewsData: any[] = []
   
   try {
-    const latestResponse = await $fetch('/api/data/latest-news.json')
+    const latestResponse = await $fetch('/api/data/latest-news.json', {
+      query: { _t: Date.now() }
+    })
     if (latestResponse && Array.isArray(latestResponse.data)) {
       latestNewsData = latestResponse.data.slice(0, 5).map((item: any) => ({
         id: Number(item.id),
@@ -321,61 +361,157 @@ const { data: newsData, pending } = await useLazyAsyncData(`news-detail-${newsId
     latest: latestNewsData
   }
 }, {
-  server: true,  // 🔧 关键：确保服务端渲染
-  lazy: false,   // 🔧 关键：禁用懒加载，避免hydration不匹配
+  server: true,  // 🔧 服务端渲染
+  lazy: true,    // 🔧 启用懒加载，避免阻塞路由切换
   default: () => ({
     news: null,
     latest: []
   })
 })
 
-// 🔧 从统一的数据源获取数据
-const news = computed(() => newsData.value?.news)
+// 🔧 监听路由变化，确保数据刷新
+watchEffect(() => {
+  if (process.client && route.params.id !== newsId) {
+    // 路由参数变化时刷新cookie并重新获取数据
+    refreshCookie.value = Date.now()
+    refresh()
+  }
+})
+
+// 🔧 从统一的数据源获取数据 - 添加响应式处理和类型安全
+const news = computed(() => {
+  const rawNews = newsData.value?.news
+  if (!rawNews) return rawNews
+  
+  // 🔧 确保content字段始终是字符串，防止[object Object]问题
+  const safeNews = {
+    ...rawNews,
+    content: typeof rawNews.content === 'string' 
+      ? rawNews.content 
+      : rawNews.content?.content || rawNews.content?.data || String(rawNews.content || '')
+  }
+  
+  console.log('📰 news computed: 数据类型检查', {
+    hasContent: !!safeNews.content,
+    contentType: typeof safeNews.content,
+    contentLength: safeNews.content?.length || 0,
+    isString: typeof safeNews.content === 'string'
+  })
+  
+  return safeNews
+})
+
 const latestNews = computed(() => newsData.value?.latest || [])
 
-// SEO设置
-if (news.value) {
-  useSeoMeta({
-    title: `${news.value.title} - AI资讯`,
-    ogTitle: `${news.value.title} - AI资讯`,
-    description: news.value.description || news.value.title,
-    ogDescription: news.value.description || news.value.title,
-    ogImage: news.value.cover_image || '/images/news-og-image.jpg',
-    articleAuthor: news.value.author ? [news.value.author] : undefined,
-    articlePublishedTime: news.value.published_at,
-    articleModifiedTime: news.value.updated_at || news.value.published_at,
-    articleSection: getCategoryName(news.value.category || ''),
-    articleTag: news.value.tags || undefined,
+// 🔧 客户端导航时强制刷新数据
+onMounted(() => {
+  // 检查是否是客户端导航（非首次加载）
+  if (process.client && !news.value && !pending.value) {
+    console.log('🔄 客户端导航检测到数据缺失，强制刷新...')
+    refreshCookie.value = Date.now()
+    nextTick(() => {
+      refresh()
+    })
+  }
+  
+  // 🔧 Analytics页面访问跟踪
+  const pageTitle = news.value ? `${news.value.title} - AI资讯` : 'AI资讯详情'
+  const pageTracker = analytics.trackPageView('news-detail', route.fullPath, pageTitle)
+  
+  // 自动UTM跟踪
+  analytics.autoTrackUTM()
+  
+  // 页面卸载时停止跟踪
+  onUnmounted(() => {
+    if (pageTracker && pageTracker.stop) {
+      pageTracker.stop()
+    }
   })
+})
 
-  // 结构化数据
-  useHead({
-    script: [
-      {
-        type: 'application/ld+json',
-        innerHTML: JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': 'NewsArticle',
-          headline: news.value.title,
-          description: news.value.description,
-          image: news.value.cover_image,
-          datePublished: news.value.published_at,
-          dateModified: news.value.updated_at || news.value.published_at,
-          author: {
-            '@type': 'Person',
-            name: news.value.author || news.value.source_name,
-          },
-          publisher: {
-            '@type': 'Organization',
-            name: 'AI工具箱',
-          },
-        })
-      }
-    ]
-  })
-}
+// SEO设置 - 使用 watchEffect 来响应数据变化
+watchEffect(() => {
+  if (news.value) {
+    // 🔧 Analytics跟踪 - 资讯访问记录
+    analytics.trackNewsView(String(news.value.id))
+    
+    // 🔧 使用静态数据中的SEO字段
+    const seoTitle = news.value.seo_title || `${news.value.title} - AI资讯 | AIRankBox`
+    const metaDesc = news.value.meta_description || news.value.description || news.value.title
+    const keywords = Array.isArray(news.value.seo_keywords) ? news.value.seo_keywords.join(', ') : ''
+    const canonicalUrl = news.value.canonical_url || `https://airankbox.com/news/${route.params.id}`
+    
+    useSeoMeta({
+      title: seoTitle,
+      ogTitle: seoTitle,
+      description: metaDesc,
+      ogDescription: metaDesc,
+      keywords: keywords,
+      ogImage: news.value.cover_image || '/images/news-og-image.jpg',
+      ogUrl: canonicalUrl,
+      ogType: 'article',
+      ogSiteName: 'AIRankBox',
+      twitterCard: 'summary_large_image',
+      twitterTitle: seoTitle,
+      twitterDescription: metaDesc,
+      twitterImage: news.value.cover_image || '/images/news-og-image.jpg',
+      twitterSite: '@AIRankBox',
+      articleAuthor: news.value.author ? [news.value.author] : undefined,
+      articlePublishedTime: news.value.pub_date || news.value.published_at,
+      articleModifiedTime: news.value.updated_at || news.value.pub_date || news.value.published_at,
+      articleSection: getCategoryName(news.value.category || ''),
+      articleTag: Array.isArray(news.value.seo_keywords) ? news.value.seo_keywords : undefined,
+      robots: 'index, follow',
+      author: news.value.author || 'AIRankBox',
+      viewport: 'width=device-width, initial-scale=1'
+    })
 
-// 处理摘要中的内容格式化
+    // 结构化数据和canonical链接
+    useHead({
+      link: [
+        {
+          rel: 'canonical',
+          href: canonicalUrl
+        }
+      ],
+      script: [
+        {
+          type: 'application/ld+json',
+          innerHTML: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'NewsArticle',
+            headline: news.value.title,
+            description: news.value.description,
+            image: news.value.cover_image,
+            datePublished: news.value.pub_date || news.value.published_at,
+            dateModified: news.value.updated_at || news.value.pub_date || news.value.published_at,
+            author: {
+              '@type': 'Person',
+              name: news.value.author || news.value.source_name || 'AIRankBox',
+            },
+            publisher: {
+              '@type': 'Organization',
+              name: 'AIRankBox',
+              url: 'https://airankbox.com',
+              logo: {
+                '@type': 'ImageObject',
+                url: 'https://airankbox.com/images/logo.png'
+              }
+            },
+            mainEntityOfPage: {
+              '@type': 'WebPage',
+              '@id': canonicalUrl
+            }
+          })
+        }
+      ]
+    })
+  }
+})
+
+// 🔧 处理摘要中的内容格式化
+import { formatSummary } from '~/utils/contentFormatter'
+
 const processedSummary = computed(() => {
   if (!news.value?.description) return ''
   return formatSummary(news.value.description)
@@ -499,57 +635,35 @@ const formatDate = (dateString?: string) => {
   }
 }
 
-// 格式化资讯内容 - 简化版本
-const formatNewsContent = (content: string): string => {
-  if (!content) return ''
+// 🔧 使用专业的开源库处理 Markdown 和 HTML 内容
+import { formatContent } from '~/utils/contentFormatter'
+
+const formatNewsContent = (content: any): string => {
+  console.log('📰 formatNewsContent: 详细输入分析', {
+    type: typeof content,
+    isString: typeof content === 'string',
+    isObject: typeof content === 'object',
+    isArray: Array.isArray(content),
+    hasContent: !!content,
+    contentPreview: typeof content === 'string' ? content.substring(0, 100) + '...' : content,
+    keys: typeof content === 'object' && content !== null ? Object.keys(content) : 'N/A'
+  })
   
-  let formatted = content.trim()
-  
-  // 如果内容已经包含HTML标签，进行简单清理
-  if (/<[a-z][\s\S]*>/i.test(formatted)) {
-    // 清理HTML实体
-    formatted = formatted
-      .replace(/&ldquo;/g, '"').replace(/&rdquo;/g, '"')
-      .replace(/&lsquo;/g, "'").replace(/&rsquo;/g, "'")
-      .replace(/&mdash;/g, '—').replace(/&ndash;/g, '–')
-      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    
-    return formatted
+  if (!content) {
+    console.warn('⚠️ formatNewsContent: 内容为空')
+    return ''
   }
   
-  // 处理纯文本内容 - 简单的markdown支持
-  // 处理双换行为段落分隔
-  formatted = formatted.replace(/\n\s*\n/g, '||PARAGRAPH||')
+  // 🔧 确保传递给formatContent的是正确类型
+  const result = formatContent(content, 'auto')
   
-  // 处理单换行为<br>
-  formatted = formatted.replace(/\n/g, '<br>')
+  console.log('📰 formatNewsContent: 格式化完成', {
+    outputType: typeof result,
+    outputLength: result.length,
+    outputPreview: result.substring(0, 200) + '...'
+  })
   
-  // 将段落分隔符转换为段落标签
-  const paragraphs = formatted.split('||PARAGRAPH||').filter((p) => p.trim())
-  
-  if (paragraphs.length > 1) {
-    formatted = paragraphs.map((p) => `<p class="mb-4">${p.trim()}</p>`).join('')
-  } else {
-    formatted = `<p>${paragraphs[0] || formatted}</p>`
-  }
-  
-  // 简单的markdown支持
-  // 处理【】标记为小标题
-  formatted = formatted.replace(
-    /【([^】]+)】/g,
-    '<strong class="block mt-4 mb-2 text-lg font-semibold text-gray-900 dark:text-white">$1</strong>'
-  )
-  
-  // 处理以-开头的列表项
-  formatted = formatted.replace(/^-\s*(.+)$/gm, '<div class="flex items-start mb-2"><span class="text-blue-500 mr-2">•</span><span>$1</span></div>')
-  
-  // 处理URL链接
-  formatted = formatted.replace(
-    /(https?:\/\/[^\s<>"]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:text-blue-800 underline break-all">$1</a>'
-  )
-  
-  return formatted
+  return result
 }
 
 // 格式化数字
@@ -565,6 +679,45 @@ const formatNumber = (num: number) => {
 // 按标签搜索
 const searchByTag = (tag: string) => {
   navigateTo(`/search/news?tag=${encodeURIComponent(tag)}`)
+}
+// 资讯点赞处理
+const isLiking = ref(false)
+const isLiked = ref(false)
+const showHeartAnimation = ref(false)
+
+// 显示的点赞数量
+const displayLikeCount = computed(() => {
+  return news.value?.like_count || 0
+})
+
+const handleNewsLike = async () => {
+  if (news.value && !isLiking.value) {
+    isLiking.value = true
+    
+    // 触发红心动画
+    showHeartAnimation.value = true
+    
+    // 跟踪点赞事件
+    analytics.trackNewsLike(String(news.value.id))
+    
+    // 切换点赞状态
+    isLiked.value = !isLiked.value
+    
+    // 模拟点赞数增加/减少（实际项目中应该调用API）
+    if (news.value.like_count !== undefined) {
+      if (isLiked.value) {
+        news.value.like_count += 1
+      } else {
+        news.value.like_count = Math.max(0, news.value.like_count - 1)
+      }
+    }
+    
+    // 重置动画状态
+    setTimeout(() => {
+      showHeartAnimation.value = false
+      isLiking.value = false
+    }, 1000)
+  }
 }
 
 // 分享文章
@@ -640,6 +793,64 @@ const shareArticle = async () => {
   word-break: break-all;
   white-space: normal;
   line-height: 1.6;
+}
+
+/* 点赞按钮动画效果 */
+.like-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.like-button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.3) 0%, transparent 70%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: all 0.6s ease;
+  pointer-events: none;
+}
+
+.like-button.liked::before {
+  width: 200px;
+  height: 200px;
+  opacity: 0;
+}
+
+/* 心形图标动画 */
+.heart-icon {
+  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.heart-icon.liked {
+  animation: heartBeat 0.8s ease-in-out;
+}
+
+@keyframes heartBeat {
+  0% { transform: scale(1); }
+  14% { transform: scale(1.3); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.2); }
+  70% { transform: scale(1); }
+}
+
+/* 点赞数字动画 */
+.like-count {
+  transition: all 0.3s ease;
+}
+
+.like-count.updated {
+  animation: countUp 0.5s ease-out;
+}
+
+@keyframes countUp {
+  0% { transform: translateY(10px); opacity: 0; }
+  50% { transform: translateY(-5px); opacity: 1; }
+  100% { transform: translateY(0); opacity: 1; }
 }
 
 /* 资讯内容样式 - 现代化增强版 */

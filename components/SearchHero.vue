@@ -61,18 +61,25 @@ defineEmits<{
 <style scoped>
 /* 搜索框增强样式 */
 .search-bar-enhanced {
-  @apply shadow-lg;
+  /* 移除阴影 */
 }
 
 .search-bar-enhanced :deep(.search-container) {
-  @apply bg-white dark:bg-gray-800 p-1.5 border border-gray-200 dark:border-gray-700 shadow-md;
+  @apply bg-white dark:bg-gray-800 p-1.5 border border-gray-200 dark:border-gray-700;
   transform: translateY(0);
   transition: all 0.3s ease;
+  box-shadow: none;
 }
 
 .search-bar-enhanced :deep(.search-container:hover) {
-  @apply shadow-xl border-blue-300 dark:border-blue-600;
-  transform: translateY(-2px);
+  @apply border-gray-300 dark:border-gray-500;
+  /* 移除阴影和位移效果 */
+  box-shadow: none;
+}
+
+.search-bar-enhanced :deep(.search-container:focus-within) {
+  @apply border-blue-500 dark:border-blue-400;
+  box-shadow: none;
 }
 
 .search-bar-enhanced :deep(.search-input) {

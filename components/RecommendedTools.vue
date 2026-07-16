@@ -18,7 +18,7 @@
       </div>
     </div>
     
-    <div v-else-if="tools.length > 0" class="space-y-4">
+    <div v-else-if="tools.length > 0" class="space-y-3">
       <FloatingTooltip
         v-for="tool in tools"
         :key="tool.id"
@@ -27,7 +27,7 @@
         :delay="300"
       >
         <div
-          class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors group"
+          class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 border border-transparent hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer transition-all duration-200 group"
           @click="navigateTo(`/tools/${tool.id}`)"
         >
         <img
@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { staticCombinedService } from '~/utils/staticDataService'
+import { staticCombinedService, staticDataService } from '~/utils/staticDataService'
 
 interface Tool {
   id: string
@@ -103,14 +103,21 @@ watch(() => props.data, (newData) => {
 
 // 如果没有外部数据，则获取数据
 if (!props.data) {
-  // 获取热门工具数据 - 与首页完全一致的数据源和处理逻辑
+  // 获取热门工具数据 - 直接获取工具数据，避免复杂的首页数据获取
   const { data, pending: loadingPending } = await useLazyAsyncData('hot-tools-sidebar', async () => {
     try {
-      // 使用与首页相同的数据源
-      const homepageData = await staticCombinedService.getHomepageData()
+      // 直接获取热门工具，使用正确的服务方法
+      const hotToolsData = await staticDataService.getHotTools()
       
-      if (homepageData.success && Array.isArray(homepageData.tools)) {
-        const allTools = homepageData.tools
+      console.log('🔥 RecommendedTools: 热门工具数据获取结果:', {
+        success: hotToolsData.success,
+        hasData: Array.isArray(hotToolsData.data),
+        dataLength: hotToolsData.data?.length || 0,
+        firstTool: hotToolsData.data?.[0]
+      })
+      
+      if (hotToolsData.success && Array.isArray(hotToolsData.data)) {
+        const allTools = hotToolsData.data
         
         // 按照首页相同的热门工具排序逻辑：按浏览量或评分排序
         const sortedByPopularity = [...allTools].sort((a: any, b: any) => 
@@ -137,6 +144,11 @@ if (!props.data) {
       
       return []
     } catch (error) {
+      console.error('🔥 RecommendedTools: 获取热门工具数据失败:', {
+        error: error,
+        message: error.message,
+        stack: error.stack
+      })
       return []
     }
   })

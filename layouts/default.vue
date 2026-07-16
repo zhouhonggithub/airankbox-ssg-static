@@ -6,11 +6,11 @@
     <!-- 主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 页面内容 -->
-      <main class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
-        <div class="min-h-full flex flex-col">
-          <!-- 顶部导航栏（放在内容区域内） -->
-          <TopNavigation @toggle-sidebar="toggleSidebar" />
-          
+      <main class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900 ">
+        <!-- 顶部导航栏（固定在顶部） -->
+        <TopNavigation @toggle-sidebar="toggleSidebar" />
+        
+        <div class="min-h-full flex flex-col pt-10 md:pt-0">
           <div class="flex-1 page-content">
             <slot />
           </div>
@@ -56,4 +56,9 @@ useSeoMeta({
 
 <style scoped>
 /* 布局特定样式 */
+.home-page {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #3b82f608, #9333ea08, #ec489908 70%, #3b82f605);
+    position: relative;
+}
 </style>

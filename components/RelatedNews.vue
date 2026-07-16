@@ -33,7 +33,7 @@
       <article
         v-for="article in news"
         :key="article.id"
-        class="bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden cursor-pointer group"
+        class="bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-lg border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 transition-all duration-200 overflow-hidden cursor-pointer group"
         @click="goToNews(article)"
       >
         <!-- 缩略图 -->
@@ -132,42 +132,113 @@ import { staticNewsService } from '~/utils/staticDataService'
 // 🔧 从 useLazyAsyncData 获取数据
 const news = computed(() => {
   const result = data.value || []
-  console.log('📰 RelatedNews: computed news 计算结果:', result.length)
+  console.log('📰 RelatedNews: computed news 计算结果:', {
+    resultLength: result.length,
+    pending: pending.value,
+    hasData: !!data.value,
+    isClient: process.client,
+    isServer: process.server,
+    // 🔍 检查是否是内联数据（静态预渲染）
+    isInlineData: process.client && !!data.value && result.length > 0
+  })
   return result
 })
 
 console.log('📰 RelatedNews: 组件初始化')
 
-// 🔧 添加详细日志输出用于问题排查
+// 🔧 修复：使用工具静态数据中的related_news字段
 const { data, pending } = await useLazyAsyncData('related-news', async () => {
-  console.log('📰 RelatedNews: 开始获取数据...', {
+  console.log('📰 RelatedNews: 开始获取静态related_news数据...', {
     toolId: props.toolId,
-    limit: props.limit,
-    category: props.category
+    limit: props.limit
   })
   
   try {
-    console.log('📰 RelatedNews: 尝试从 /api/data/latest-news.json 获取数据')
-    
-    // 直接使用API路由获取数据，确保与侧边栏数据源一致
-    const response = await $fetch('/api/data/latest-news.json')
-    
-    console.log('📰 RelatedNews: API响应数据检查:', {
-      hasResponse: !!response,
-      responseKeys: response ? Object.keys(response) : [],
-      hasData: !!(response && response.data),
-      isDataArray: Array.isArray(response?.data),
-      dataLength: response?.data?.length || 0
+    if (!props.toolId) {
+      console.warn('📰 RelatedNews: 没有toolId，使用推荐资讯作为后备')
+      
+      // 如果没有toolId，使用推荐资讯作为后备
+      const response = await staticNewsService.getFeaturedNews()
+      if (response && Array.isArray(response.data)) {
+        return response.data.slice(0, props.limit).map((item: any) => ({
+          id: Number(item.id),
+          title: String(item.title || ''),
+          summary: String(item.summary || item.description || ''),
+          imageUrl: String(item.image_url || item.imageUrl || item.cover || ''),
+          published_at: String(item.published_at || item.publishedAt || item.created_at || ''),
+          createdAt: String(item.created_at || item.createdAt || ''),
+          view_count: Number(item.view_count || item.viewCount || 0),
+          tags: []
+        }))
+      }
+      return []
+    }
+
+    // 🔧 使用智能数据获取服务（已包含环境检测）
+    console.log('📰 RelatedNews: 准备获取工具详情数据...', {
+      toolId: props.toolId,
+      currentEnv: process.env.NODE_ENV,
+      isDev: process.dev,
+      isClient: process.client,
+      isServer: process.server,
+      currentURL: typeof window !== 'undefined' ? window.location.href : 'server-side'
     })
     
-    if (response && Array.isArray(response.data)) {
-      console.log('📰 RelatedNews: 原始数据第一个元素:', response.data[0])
+    const toolResponse = await staticToolsService.getToolDetail(props.toolId)
+    
+    console.log('📰 RelatedNews: 工具详情API响应检查:', {
+      hasResponse: !!toolResponse,
+      hasData: !!(toolResponse && toolResponse.data),
+      hasRelatedNews: !!(toolResponse?.data?.related_news),
+      relatedNewsCount: toolResponse?.data?.related_news?.length || 0,
+      responseKeys: toolResponse ? Object.keys(toolResponse) : [],
+      dataKeys: toolResponse?.data ? Object.keys(toolResponse.data) : []
+    })
+    
+    // 🔍 详细数据源追踪 - 尝试手动验证数据文件存在性
+    try {
+      const testPaths = [
+        `/data/tools/${props.toolId}.json`,
+        `/api/data/tools/${props.toolId}.json`
+      ]
       
-      const processedNews = response.data.slice(0, props.limit).map((item: any) => ({
+      for (const testPath of testPaths) {
+        try {
+          const testResponse = await $fetch(testPath)
+          console.log(`✅ RelatedNews: 数据源验证成功 - ${testPath}`, {
+            hasData: !!testResponse,
+            hasToolData: !!(testResponse?.data),
+            hasRelatedNews: !!(testResponse?.data?.related_news),
+            relatedNewsCount: testResponse?.data?.related_news?.length || 0,
+            fileStructure: {
+              topLevel: testResponse ? Object.keys(testResponse) : [],
+              dataLevel: testResponse?.data ? Object.keys(testResponse.data) : []
+            }
+          })
+          break
+        } catch (pathError) {
+          console.warn(`❌ RelatedNews: 数据源验证失败 - ${testPath}:`, pathError.message)
+        }
+      }
+    } catch (verifyError) {
+      console.error('📰 RelatedNews: 数据源验证过程失败:', verifyError)
+    }
+    
+    if (toolResponse && toolResponse.data && Array.isArray(toolResponse.data.related_news)) {
+      console.log('📰 RelatedNews: 使用静态related_news数据')
+      
+      const relatedNews = toolResponse.data.related_news
+      console.log('📰 RelatedNews: 静态相关资讯数据:', {
+        count: relatedNews.length,
+        firstNews: relatedNews[0]
+      })
+
+      // 处理静态相关资讯数据，确保格式统一
+      const processedNews = relatedNews.slice(0, props.limit).map((item: any) => ({
         id: Number(item.id),
         title: String(item.title || ''),
         summary: String(item.summary || item.description || ''),
-        imageUrl: String(item.image_url || item.imageUrl || item.cover || ''),
+        imageUrl: String(item.image_url || item.imageUrl || item.cover_image || ''),
         published_at: String(item.published_at || item.publishedAt || item.created_at || ''),
         createdAt: String(item.created_at || item.createdAt || ''),
         view_count: Number(item.view_count || item.viewCount || 0),
@@ -204,38 +275,46 @@ const { data, pending } = await useLazyAsyncData('related-news', async () => {
         })()
       }))
 
-      console.log('📰 RelatedNews: 处理后的数据:', {
-        processedCount: processedNews.length,
-        firstItem: processedNews[0],
-        sampleTitles: processedNews.slice(0, 3).map(item => item.title)
-      })
-
-      // 🔧 修复：直接返回数据，不手动设置 news.value
-      console.log('📰 RelatedNews: 数据处理完成，即将返回', processedNews.length, '条资讯')
+      console.log('📰 RelatedNews: 数据处理完成，返回', processedNews.length, '条相关资讯')
       return processedNews
     } else {
-      console.warn('📰 RelatedNews: 数据格式不正确或为空')
+      console.warn('📰 RelatedNews: 当前工具没有related_news数据，使用推荐资讯作为后备')
+      
+      // 如果没有相关资讯，使用推荐资讯作为后备
+      const response = await staticNewsService.getFeaturedNews()
+      if (response && Array.isArray(response.data)) {
+        return response.data.slice(0, props.limit).map((item: any) => ({
+          id: Number(item.id),
+          title: String(item.title || ''),
+          summary: String(item.summary || item.description || ''),
+          imageUrl: String(item.image_url || item.imageUrl || item.cover || ''),
+          published_at: String(item.published_at || item.publishedAt || item.created_at || ''),
+          createdAt: String(item.created_at || item.createdAt || ''),
+          view_count: Number(item.view_count || item.viewCount || 0),
+          tags: []
+        }))
+      }
       return []
     }
   } catch (error) {
-    console.error('📰 RelatedNews: 获取数据失败:', {
+    console.error('📰 RelatedNews: 获取静态related_news数据失败:', {
       error: error,
       message: error.message,
-      statusCode: error.statusCode,
-      statusMessage: error.statusMessage
+      toolId: props.toolId
     })
     return []
   }
 }, {
   server: true,
-  lazy: false,
+  lazy: true,  // 🔧 改为 lazy 模式避免阻塞
   default: () => [],
-  // 🔧 关键修复：确保服务端客户端数据一致性
-  key: `related-news-${props.toolId}-${props.limit}`,
+  key: `related-news-static-${props.toolId}-${props.limit}`,
   transform: (data) => {
-    // 确保返回的数据格式一致
     return data || []
-  }
+  },
+  // 🔧 添加静态模式优化
+  ssr: true,
+  dedupe: 'defer'
 })
 
 // 🔍 组件挂载日志

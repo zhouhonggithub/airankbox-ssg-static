@@ -10,13 +10,13 @@ export interface BrandConfig {
   slogan: string
   logo: string
   favicon: string
-  
+
   // 网站信息
   domain: string
   url: string
   icp: string
   beian: string
-  
+
   // 联系方式
   contact: {
     email: string
@@ -25,7 +25,7 @@ export interface BrandConfig {
     phone?: string
     address?: string
   }
-  
+
   // 社交媒体
   social: {
     github?: string
@@ -33,7 +33,7 @@ export interface BrandConfig {
     weibo?: string
     wechatPublic?: string
   }
-  
+
   // SEO配置
   seo: {
     defaultTitle: string
@@ -43,14 +43,14 @@ export interface BrandConfig {
     ogImage: string
     twitterCard: 'summary' | 'summary_large_image'
   }
-  
+
   // 统计代码
   analytics: {
     google?: string
     baidu?: string
     umami?: string
   }
-  
+
   // 法律信息
   legal: {
     copyright: string
@@ -70,22 +70,22 @@ export const brandConfig: BrandConfig = {
   slogan: '发现最适合你的AI工具',
   logo: '/images/logo.png',
   favicon: '/favicon.ico',
-  
+
   // 网站信息
   domain: 'airankbox.com',
   url: 'https://airankbox.com',
-  icp: '粤ICP备2024123456号-1', // 请替换为实际ICP备案号
-  beian: '粤公网安备44030502001234号', // 请替换为实际公安备案号
-  
+  icp: '赣ICP备2025066248号-1', // 请替换为实际ICP备案号
+  beian: '', // 请替换为实际公安备案号
+
   // 联系方式
   contact: {
     email: 'airankbox@126.com',
-    wechat: 'airankbox',
-    qq: '123456789',
-    phone: '+86-400-123-4567',
-    address: '广东省深圳市南山区科技园'
+    wechat: 'bzgmishope',
+    qq: '954673193',
+    phone: '+86-15216857229',
+    address: '上海市'
   },
-  
+
   // 社交媒体
   social: {
     github: 'https://github.com/airankbox',
@@ -93,7 +93,7 @@ export const brandConfig: BrandConfig = {
     weibo: 'https://weibo.com/airankbox',
     wechatPublic: 'airankbox_official'
   },
-  
+
   // SEO配置
   seo: {
     defaultTitle: 'AI RankBox - 中国领先的AI工具排行榜平台',
@@ -103,14 +103,14 @@ export const brandConfig: BrandConfig = {
     ogImage: '/images/og-image.png',
     twitterCard: 'summary_large_image'
   },
-  
+
   // 统计代码
   analytics: {
     google: 'G-XXXXXXXXXX', // 请替换为实际Google Analytics ID
     baidu: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', // 请替换为实际百度统计代码
     umami: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx' // 可选的Umami统计代码
   },
-  
+
   // 法律信息
   legal: {
     copyright: `© ${new Date().getFullYear()} AI RankBox. 保留所有权利。`,
@@ -173,19 +173,19 @@ export const getCurrentYear = (): number => {
 export const getMailtoLink = (subject?: string, body?: string): string => {
   let link = `mailto:${brandConfig.contact.email}`
   const params = []
-  
+
   if (subject) {
     params.push(`subject=${encodeURIComponent(subject)}`)
   }
-  
+
   if (body) {
     params.push(`body=${encodeURIComponent(body)}`)
   }
-  
+
   if (params.length > 0) {
     link += `?${params.join('&')}`
   }
-  
+
   return link
 }
 

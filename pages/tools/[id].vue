@@ -3,7 +3,7 @@
     <!-- 调试信息已移除 -->
     
     <div v-if="pending" class="container mx-auto px-4 py-8">
-      <LoadingSpinner type="pulse" size="xl" center />
+      <SkeletonDetail type="tool" />
     </div>
 
     <div v-else-if="!tool" class="container mx-auto px-4 py-8 text-center">
@@ -123,7 +123,7 @@
                     </div>
                   </div>
                   <div class="flex-1 min-w-0 flex flex-col justify-between h-full">
-                    <h1 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white truncate" :title="tool.name">{{ tool.name }}</h1>
+                    <h1 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white truncate" :title="tool.name" style="min-height: 30px; line-height: 30px;">{{ tool.name }}</h1>
                     <!-- 分类标签 -->
                     <div v-if="categoryArray.length > 0" class="mt-2 flex flex-wrap gap-1">
                       <!-- 显示前4个分类 -->
@@ -174,7 +174,7 @@
 
                 <!-- 简介 -->
                 <div class="mb-6">
-                  <p class="text-gray-600 dark:text-gray-300 leading-relaxed">{{ tool.description }}</p>
+                  <p class="text-gray-600 dark:text-gray-300 leading-relaxed tool-description">{{ tool.description }}</p>
                 </div>
 
 
@@ -197,6 +197,7 @@
                     :href="tool.websiteUrl"
                     target="_blank"
                     rel="noopener noreferrer"
+                    @click="handleWebsiteClick"
                     class="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-lg hover:shadow-xl"
                   >
                     <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -224,115 +225,117 @@
             <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">详细介绍</h2>
             
             <!-- JSON格式内容 -->
-            <div v-if="parsedContent.isJson" class="space-y-6">
+            <div v-if="parsedContent.isJson" class="space-y-8 text-sm">
               <!-- 主要功能 -->
               <section v-if="parsedContent.data.functions" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
-                  主要功能
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
+                  {{ tool?.name }} 的主要功能
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="func in parsedContent.data.functions" :key="func.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ func.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-blue-100 dark:border-blue-900" v-html="processContentWithLinks(func.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="func in parsedContent.data.functions" :key="func.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ func.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(func.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
               <!-- 适用角色 -->
               <section v-if="parsedContent.data.roles" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   适用角色
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="role in parsedContent.data.roles" :key="role.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ role.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-green-100 dark:border-green-900" v-html="processContentWithLinks(role.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="role in parsedContent.data.roles" :key="role.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ role.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(role.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
               <!-- 工具特点 -->
               <section v-if="parsedContent.data.features" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   工具特点
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="feature in parsedContent.data.features" :key="feature.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ feature.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-purple-100 dark:border-purple-900" v-html="processContentWithLinks(feature.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="feature in parsedContent.data.features" :key="feature.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ feature.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(feature.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
               <!-- 使用场景 -->
               <section v-if="parsedContent.data.scenarios" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.78 0-2.674-2.155-1.414-3.414l5-5A2 2 0 009 11.172V5L8 4z"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   使用场景
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="scenario in parsedContent.data.scenarios" :key="scenario.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ scenario.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-yellow-100 dark:border-yellow-900" v-html="processContentWithLinks(scenario.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="scenario in parsedContent.data.scenarios" :key="scenario.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ scenario.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(scenario.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
               <!-- 价格方案 -->
               <section v-if="parsedContent.data.pricing_plan" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   收费方案
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="plan in parsedContent.data.pricing_plan" :key="plan.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ plan.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-red-100 dark:border-red-900" v-html="processContentWithLinks(plan.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="plan in parsedContent.data.pricing_plan" :key="plan.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ plan.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(plan.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
               <!-- 使用方法 -->
               <section v-if="parsedContent.data.usage" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-b border-gray-200 dark:border-gray-700 pb-2">
-                  <svg class="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   使用方法
                 </h3>
-                <div class="space-y-3">
-                  <div v-for="usage in parsedContent.data.usage" :key="usage.name" class="pl-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 text-base">{{ usage.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed pl-4 border-l-2 border-indigo-100 dark:border-indigo-900" v-html="processContentWithLinks(usage.description, toolId)"></p>
-                  </div>
-                </div>
+                <ul class="space-y-3">
+                  <li v-for="usage in parsedContent.data.usage" :key="usage.name" class="flex items-start space-x-3">
+                    <span class="flex-shrink-0 w-1.5 h-1.5 bg-gray-400 rounded-full mt-2"></span>
+                    <div class="flex-1">
+                      <strong class="text-gray-900 dark:text-white">{{ usage.name }}：</strong>
+                      <span class="text-gray-600 dark:text-gray-300 leading-relaxed" v-html="processContentWithLinks(usage.description, toolId)"></span>
+                    </div>
+                  </li>
+                </ul>
               </section>
 
-              <!-- 常见问题 -->
+              <!-- 常见问题 - 保留卡片效果 -->
               <section v-if="parsedContent.data.questions" class="space-y-4">
-                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center">
-                  <svg class="w-5 h-5 mr-2 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                  </svg>
+                <h3 class="text-xl font-semibold text-gray-900 dark:text-white flex items-center border-l-4 border-[rgb(58,208,173)] pl-3 mb-4">
                   常见问题
                 </h3>
                 <div class="grid gap-4">
-                  <div v-for="question in parsedContent.data.questions" :key="question.name" class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                    <h4 class="font-medium text-gray-900 dark:text-white mb-2">{{ question.name }}</h4>
-                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed" v-html="processContentWithLinks(question.description, toolId)"></p>
+                  <div v-for="question in parsedContent.data.questions" :key="question.name" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-4">
+                    <h4 class="font-medium text-gray-900 dark:text-white mb-2 flex items-start">
+                      <svg class="w-5 h-5 mr-2 text-orange-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                      {{ question.name }}
+                    </h4>
+                    <p class="text-gray-600 dark:text-gray-300 text-sm leading-relaxed ml-7" v-html="processContentWithLinks(question.description, toolId)"></p>
                   </div>
                 </div>
               </section>
@@ -360,14 +363,14 @@
           <!-- 广告位 - 工具详情页下方 -->
           <AdDisplay position="tool_detail_bottom" />
 
-          <!-- 最新资讯组件 -->
-          <ClientOnly>
-            <LatestNews :limit="5" :data="latestNews" />
-          </ClientOnly>
+          <!-- 最新资讯组件 - 正常显示 -->
+          <LatestNews :limit="5" :data="latestNews" />
 
-          <!-- 推荐工具组件 -->
+          <!-- 推荐工具组件 - 带悬浮滚动效果 -->
           <ClientOnly>
-            <RecommendedTools :limit="6" :data="recommendedTools" />
+            <FloatingScroll :top-offset="10">
+              <RecommendedTools :limit="8" />
+            </FloatingScroll>
           </ClientOnly>
         </div>
       </div>
@@ -375,10 +378,12 @@
       <!-- 底部：相关内容区域 -->
       <div class="mt-12 space-y-12">
         <!-- 相关资讯 -->
-        <RelatedNews :tool-id="toolId" :limit="6" />
+        <div id="related-news-section">
+          <RelatedNews :tool-id="toolId" :limit="6" />
+        </div>
         
         <!-- 相似工具推荐 -->
-        <SimilarTools :tool-id="toolId" :category="tool?.category" :limit="6" />
+        <SimilarTools :tool-id="toolId" :category="tool?.category" :limit="12" />
       </div>
     </div>
 
@@ -458,7 +463,7 @@
 
 <script setup lang="ts">
 import type { Tool } from '~/types/tools'
-import { processContentWithLinks } from '~/utils/linkMatcher'
+import { processContentWithLinks, updateToolLinksData } from '~/utils/linkMatcher'
 
 // 获取路由参数
 const route = useRoute()
@@ -467,7 +472,11 @@ const toolId = route.params.id as string
 // 页面组件初始化
 
 // 导入 API 服务
-import { staticToolsService } from '~/utils/staticDataService'
+import { staticToolsService, staticNewsService } from '~/utils/staticDataService'
+
+// 导入Analytics服务
+import { useAnalytics } from '~/utils/analyticsService'
+const analytics = useAnalytics()
 
 // 响应式数据
 const currentScreenshotIndex = ref(0)
@@ -501,30 +510,31 @@ const mockRecommendedTools: Tool[] = [
   
 ]
 
-// 🔧 修复hydration不匹配 - 独立数据获取，不依赖首页数据
-const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}`, async () => {
-  // 独立获取工具详情，确保数据结构一致
+// 🔧 修复客户端导航数据加载问题 - 使用refreshCookie确保客户端导航时数据刷新
+const refreshCookie = useCookie('tool-refresh', { default: () => Date.now() })
+const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}-${refreshCookie.value}`, async () => {
+  // 使用静态数据服务获取工具详情，自动适应环境
   let toolDetail = null
   
-  // 1. 优先从工具详情文件获取
+  // 1. 优先使用静态数据服务获取工具详情
   try {
-    const response = await $fetch(`/api/data/tools/${toolId}.json`)
-    if (response && (response.data || response.id)) {
-      toolDetail = response.data || response
+    const response = await staticToolsService.getToolDetail(toolId)
+    if (response && response.success && response.data) {
+      toolDetail = response.data
     }
   } catch (error) {
-    // 继续其他方法
+    console.warn('静态数据服务获取失败，尝试备用方法:', error)
   }
   
-  // 2. 如果没有专门文件，从汇总数据获取
+  // 2. 如果静态服务失败，尝试从汇总数据获取
   if (!toolDetail) {
     try {
-      const allToolsResponse = await $fetch('/api/data/all-tools.json')
-      if (allToolsResponse && allToolsResponse.data) {
+      const allToolsResponse = await staticToolsService.getHotTools(1000) // 获取更多工具数据
+      if (allToolsResponse && allToolsResponse.success && allToolsResponse.data) {
         toolDetail = allToolsResponse.data.find((t: any) => t.id === toolId)
       }
     } catch (error) {
-      // 继续其他方法
+      console.warn('备用获取方法也失败:', error)
     }
   }
   
@@ -535,7 +545,7 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
     })
   }
   
-  // 🔧 标准化数据结构，确保服务端客户端一致
+  // 🔧 标准化数据结构，确保服务端客户端一致，包含SEO字段
   const standardizedTool = {
     id: String(toolDetail.id || toolId),
     name: String(toolDetail.name || toolDetail.title || ''),
@@ -552,18 +562,28 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
     rating: Number(toolDetail.rating || toolDetail.score || 0),
     view_count: Number(toolDetail.view_count || toolDetail.viewCount || 0),
     created_at: String(toolDetail.created_at || toolDetail.createdAt || ''),
-    screenshots: Array.isArray(toolDetail.screenshots) ? toolDetail.screenshots : []
+    screenshots: Array.isArray(toolDetail.screenshots) ? toolDetail.screenshots : [],
+    // 🔧 添加SEO字段
+    seo_keywords: Array.isArray(toolDetail.seo_keywords) ? toolDetail.seo_keywords : [],
+    meta_description: String(toolDetail.meta_description || ''),
+    seo_title: String(toolDetail.seo_title || ''),
+    canonical_url: String(toolDetail.canonical_url || ''),
+    // 🔧 添加其他可能需要的字段
+    logo_url: String(toolDetail.logo_url || toolDetail.logoUrl || '/default-tool-icon.svg'),
+    website_url: String(toolDetail.website_url || toolDetail.websiteUrl || ''),
+    price: Number(toolDetail.price || 0),
+    score: Number(toolDetail.score || toolDetail.rating || 0)
   }
   
-  // 🔧 独立获取侧边栏数据，确保数据结构一致
+  // 🔧 使用静态数据服务获取侧边栏数据
   let sidebarNews: any[] = []
   let sidebarTools: any[] = []
   
   try {
-    // 获取最新资讯
-    const newsResponse = await $fetch('/api/data/latest-news.json')
-    if (newsResponse && Array.isArray(newsResponse.data)) {
-      sidebarNews = newsResponse.data.slice(0, 5).map((news: any) => ({
+    // 使用静态数据服务获取最新资讯
+    const newsResponse = await staticNewsService.getLatestNews(5)
+    if (newsResponse && newsResponse.success && Array.isArray(newsResponse.data)) {
+      sidebarNews = newsResponse.data.map((news: any) => ({
         id: Number(news.id),
         title: String(news.title || ''),
         published_at: String(news.published_at || news.publishedAt || ''),
@@ -571,15 +591,16 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
       }))
     }
   } catch (error) {
+    console.warn('获取侧边栏资讯失败:', error)
     sidebarNews = []
   }
   
   try {
-    // 获取推荐工具
-    const toolsResponse = await $fetch('/api/data/hot-tools.json')
-    if (toolsResponse && Array.isArray(toolsResponse.data)) {
+    // 使用静态数据服务获取推荐工具
+    const toolsResponse = await staticToolsService.getHotTools(20) // 获取更多，然后过滤
+    if (toolsResponse && toolsResponse.success && Array.isArray(toolsResponse.data)) {
       sidebarTools = toolsResponse.data
-        .filter((t: any) => t.id !== toolId)
+        .filter((t: any) => String(t.id) !== String(toolId))
         .slice(0, 6)
         .map((tool: any) => ({
           id: String(tool.id),
@@ -592,6 +613,7 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
         }))
     }
   } catch (error) {
+    console.warn('获取推荐工具失败:', error)
     sidebarTools = []
   }
   
@@ -603,8 +625,8 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
     recommended: sidebarTools
   }
 }, {
-  server: true,  // 🔧 关键：确保服务端渲染
-  lazy: false,   // 🔧 关键：禁用懒加载，避免hydration不匹配
+  server: true,  // 🔧 服务端渲染
+  lazy: true,    // 🔧 启用懒加载，避免阻塞路由切换
   default: () => ({
     tool: null,
     similar: [],
@@ -613,28 +635,86 @@ const { data, pending, refresh } = await useLazyAsyncData(`tool-detail-${toolId}
   })
 })
 
-// 🔧 移除客户端数据检查，避免hydration不匹配
-// onMounted(() => {
-//   if (!data.value?.tool && !pending.value) {
-//     nextTick(() => {
-//       refresh()
-//     })
-//   }
-// })
+// 🔧 监听路由变化，确保数据刷新
+watchEffect(() => {
+  if (process.client && route.params.id !== toolId) {
+    // 路由参数变化时刷新cookie并重新获取数据
+    refreshCookie.value = Date.now()
+    refresh()
+  }
+})
+
+// 🔧 客户端导航时强制刷新数据
+onMounted(() => {
+  // 检查是否是客户端导航（非首次加载）
+  if (process.client && !tool.value && !pending.value) {
+    console.log('🔄 客户端导航检测到数据缺失，强制刷新...')
+    refreshCookie.value = Date.now()
+    nextTick(() => {
+      refresh()
+    })
+  }
+  
+  // 🔧 Analytics页面访问跟踪
+  const pageTitle = tool.value ? `${tool.value.name} - AI工具详情` : 'AI工具详情'
+  const pageTracker = analytics.trackPageView('tool-detail', route.fullPath, pageTitle)
+  
+  // 自动UTM跟踪
+  analytics.autoTrackUTM()
+  
+  // 页面卸载时停止跟踪
+  onUnmounted(() => {
+    if (pageTracker && pageTracker.stop) {
+      pageTracker.stop()
+    }
+  })
+})
 
 // SEO设置 - 使用 watchEffect 来响应数据变化
 watchEffect(() => {
   if (tool.value) {
+    // 🔧 更新工具链接数据，确保内链生成使用正确的工具ID
+    if (data.value?.recommended && data.value.recommended.length > 0) {
+      updateToolLinksData(data.value.recommended)
+    }
+    
+    // 🔧 Analytics跟踪 - 工具详情页访问记录
+    analytics.trackToolView(tool.value.id, tool.value.name, 'view')
+    
+    // 🔧 使用静态数据中的SEO字段
+    const seoTitle = tool.value.seo_title || `${tool.value.name} - AI工具详情 | AIRankBox`
+    const metaDesc = tool.value.meta_description || tool.value.description || `了解${tool.value.name}的详细功能、使用方法和用户评价。`
+    const keywords = Array.isArray(tool.value.seo_keywords) ? tool.value.seo_keywords.join(', ') : ''
+    const canonicalUrl = tool.value.canonical_url || `https://airankbox.com/tools/${route.params.id}`
+    
     useSeoMeta({
-      title: `${tool.value.name} - AI工具详情`,
-      ogTitle: `${tool.value.name} - AI工具详情`,
-      description: tool.value.description,
-      ogDescription: tool.value.description,
-      ogImage: tool.value.logoUrl || '/images/tool-og-image.jpg',
+      title: seoTitle,
+      ogTitle: seoTitle,
+      description: metaDesc,
+      ogDescription: metaDesc,
+      keywords: keywords,
+      ogImage: tool.value.logo_url || tool.value.logoUrl || '/images/tool-og-image.jpg',
+      ogUrl: canonicalUrl,
+      ogType: 'website',
+      ogSiteName: 'AIRankBox',
+      twitterCard: 'summary_large_image',
+      twitterTitle: seoTitle,
+      twitterDescription: metaDesc,
+      twitterImage: tool.value.logo_url || tool.value.logoUrl || '/images/tool-og-image.jpg',
+      twitterSite: '@AIRankBox',
+      robots: 'index, follow',
+      author: 'AIRankBox',
+      viewport: 'width=device-width, initial-scale=1'
     })
 
-    // 结构化数据
+    // 结构化数据和canonical链接
     useHead({
+      link: [
+        {
+          rel: 'canonical',
+          href: canonicalUrl
+        }
+      ],
       script: [
         {
           type: 'application/ld+json',
@@ -643,9 +723,27 @@ watchEffect(() => {
             '@type': 'SoftwareApplication',
             name: tool.value.name,
             description: tool.value.description,
-            url: tool.value.websiteUrl,
-            applicationCategory: tool.value.category,
+            url: tool.value.website_url || tool.value.websiteUrl,
+            image: tool.value.logo_url || tool.value.logoUrl,
+            applicationCategory: 'AI工具',
             operatingSystem: 'Web',
+            offers: {
+              '@type': 'Offer',
+              price: tool.value.price || 0,
+              priceCurrency: 'USD'
+            },
+            aggregateRating: tool.value.score ? {
+              '@type': 'AggregateRating',
+              ratingValue: tool.value.score,
+              ratingCount: tool.value.review_count || tool.value.view_count || 1,
+              bestRating: 5,
+              worstRating: 1
+            } : undefined,
+            publisher: {
+              '@type': 'Organization',
+              name: 'AIRankBox',
+              url: 'https://airankbox.com'
+            }
           })
         }
       ]
@@ -826,6 +924,13 @@ const shareUrl = async () => {
 // 截图轮播控制
 const autoScrollInterval = ref<NodeJS.Timeout | null>(null)
 const isAutoScrollPaused = ref(false)
+
+// 官网访问点击跟踪
+const handleWebsiteClick = () => {
+  if (tool.value) {
+    analytics.trackToolView(tool.value.id, tool.value.name, 'website_click')
+  }
+}
 
 const nextScreenshot = () => {
   if (tool.value?.screenshots && tool.value.screenshots.length > 0) {
@@ -1008,5 +1113,15 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 工具简介样式 */
+.tool-description {
+  max-height: 80px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
 }
 </style>

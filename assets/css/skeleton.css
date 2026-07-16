@@ -1,0 +1,122 @@
+/* 骨架屏全局样式 */
+
+/* 渐入动画 */
+@keyframes skeletonFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes skeletonFadeInLarge {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 骨架屏动画类 */
+.skeleton-fade-in {
+  animation: skeletonFadeIn 0.4s ease-out forwards;
+  opacity: 0;
+}
+
+.skeleton-fade-in-large {
+  animation: skeletonFadeInLarge 0.5s ease-out forwards;
+  opacity: 0;
+}
+
+/* 骨架屏shimmer动画 */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: calc(200px + 100%) 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 25%,
+    #e0e0e0 50%,
+    #f0f0f0 75%
+  );
+  background-size: 200px 100%;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+  /* 性能优化 */
+  will-change: background-position;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  contain: layout style paint;
+}
+
+/* 暗色模式 */
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #374151 25%,
+    #4b5563 50%,
+    #374151 75%
+  );
+  background-size: 200px 100%;
+}
+
+/* 减少动画偏好设置 */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-fade-in,
+  .skeleton-fade-in-large {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  
+  .skeleton-shimmer {
+    animation: none;
+    background: #f0f0f0;
+  }
+  
+  .dark .skeleton-shimmer {
+    background: #374151;
+  }
+}
+
+/* 骨架屏容器 */
+.skeleton-container {
+  /* 防止布局偏移 */
+  min-height: 1rem;
+}
+
+/* 骨架屏过渡效果 */
+.skeleton-transition-enter-active,
+.skeleton-transition-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.skeleton-transition-enter-from,
+.skeleton-transition-leave-to {
+  opacity: 0;
+}
+
+/* 骨架屏错误处理 */
+.skeleton-error {
+  background: #fee2e2;
+  color: #dc2626;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  text-align: center;
+}
+
+.dark .skeleton-error {
+  background: #7f1d1d;
+  color: #fca5a5;
+}

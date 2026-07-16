@@ -10,10 +10,6 @@
       <p class="text-gray-600 dark:text-gray-400 mt-2">更多精彩AI资讯内容推荐</p>
     </div>
 
-    <!-- 🔍 调试信息 - 始终显示用于排查 -->
-    <div class="mb-4 p-2 bg-yellow-100 dark:bg-yellow-900 text-xs rounded border-l-4 border-yellow-500">
-      📰 RelatedNewsRecommendation Debug: pending={{ pending }}, recommendations.length={{ recommendations?.length || 0 }}, hasRecommendations={{ !!(recommendations && recommendations.length > 0) }}
-    </div>
 
     <div v-if="pending" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <LoadingSpinner v-for="i in limit" :key="i" type="pulse" size="lg" />
@@ -36,7 +32,7 @@
       <article
         v-for="article in recommendations"
         :key="article.id"
-        class="bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden cursor-pointer group border border-gray-200 dark:border-gray-700"
+        class="bg-white dark:bg-gray-800 rounded-lg shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden cursor-pointer group border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400"
         @click="goToNews(article)"
       >
         <!-- 缩略图 -->
@@ -164,13 +160,21 @@ import { staticNewsService } from '~/utils/staticDataService'
 // 🔧 从 useLazyAsyncData 获取数据
 const recommendations = computed(() => {
   const result = data.value || []
-  console.log('📰 RelatedNewsRecommendation: computed recommendations 计算结果:', result.length)
+  console.log('📰 RelatedNewsRecommendation: computed recommendations 计算结果:', {
+    resultLength: result.length,
+    pending: pending.value,
+    hasData: !!data.value,
+    isClient: process.client,
+    isServer: process.server,
+    // 🔍 检查是否是内联数据（静态预渲染）
+    isInlineData: process.client && !!data.value && result.length > 0
+  })
   return result
 })
 
 console.log('📰 RelatedNewsRecommendation: 组件初始化')
 
-// 获取推荐资讯数据
+// 获取推荐资讯数据 - 优先使用页面本身的recommended_reading，否则使用全局推荐资讯
 const { data, pending } = await useLazyAsyncData('news-recommendations', async () => {
   console.log('📰 RelatedNewsRecommendation: 开始获取数据...', {
     currentNewsId: props.currentNewsId,
@@ -179,27 +183,104 @@ const { data, pending } = await useLazyAsyncData('news-recommendations', async (
   })
   
   try {
-    // 🔧 直接使用API路由获取数据，确保与侧边栏数据源一致
     let newsData = []
     
-    // 优先获取推荐资讯
-    try {
-      const featuredResponse = await $fetch('/api/data/featured-news.json')
-      if (featuredResponse && Array.isArray(featuredResponse.data) && featuredResponse.data.length > 0) {
-        newsData = featuredResponse.data
+    // 🔧 关键修复：如果在资讯详情页，优先使用页面数据中的recommended_reading
+    if (props.currentNewsId) {
+      // 尝试从当前新闻详情数据中获取recommended_reading
+      try {
+        // 🔧 使用智能数据获取服务（已包含环境检测）
+        console.log('📰 RelatedNewsRecommendation: 准备获取资讯详情数据...', {
+          currentNewsId: props.currentNewsId,
+          currentEnv: process.env.NODE_ENV,
+          isDev: process.dev,
+          isClient: process.client,
+          isServer: process.server,
+          currentURL: typeof window !== 'undefined' ? window.location.href : 'server-side'
+        })
+        
+        const currentNewsResponse = await staticNewsService.getNewsDetail(props.currentNewsId)
+        console.log('📰 RelatedNewsRecommendation: 获取当前资讯详情数据:', {
+          hasResponse: !!currentNewsResponse,
+          hasData: !!(currentNewsResponse?.data),
+          hasRecommendedReading: !!(currentNewsResponse?.data?.recommended_reading),
+          recommendedReadingType: typeof currentNewsResponse?.data?.recommended_reading,
+          recommendedReadingLength: Array.isArray(currentNewsResponse?.data?.recommended_reading) ? 
+            currentNewsResponse.data.recommended_reading.length : 0,
+          responseKeys: currentNewsResponse ? Object.keys(currentNewsResponse) : [],
+          dataKeys: currentNewsResponse?.data ? Object.keys(currentNewsResponse.data) : []
+        })
+        
+        // 🔍 详细数据源追踪 - 尝试手动验证资讯文件存在性
+        try {
+          const testPaths = [
+            `/data/news/${props.currentNewsId}.json`,
+            `/api/data/news/${props.currentNewsId}.json`
+          ]
+          
+          for (const testPath of testPaths) {
+            try {
+              const testResponse = await $fetch(testPath)
+              console.log(`✅ RelatedNewsRecommendation: 资讯数据源验证成功 - ${testPath}`, {
+                hasData: !!testResponse,
+                hasNewsData: !!(testResponse?.data),
+                hasRecommendedReading: !!(testResponse?.data?.recommended_reading),
+                recommendedReadingCount: Array.isArray(testResponse?.data?.recommended_reading) ? 
+                  testResponse.data.recommended_reading.length : 0,
+                fileStructure: {
+                  topLevel: testResponse ? Object.keys(testResponse) : [],
+                  dataLevel: testResponse?.data ? Object.keys(testResponse.data) : []
+                }
+              })
+              break
+            } catch (pathError) {
+              console.warn(`❌ RelatedNewsRecommendation: 资讯数据源验证失败 - ${testPath}:`, pathError.message)
+            }
+          }
+        } catch (verifyError) {
+          console.error('📰 RelatedNewsRecommendation: 资讯数据源验证过程失败:', verifyError)
+        }
+        
+        if (currentNewsResponse && 
+            currentNewsResponse.data && 
+            currentNewsResponse.data.recommended_reading && 
+            Array.isArray(currentNewsResponse.data.recommended_reading) &&
+            currentNewsResponse.data.recommended_reading.length > 0) {
+          newsData = currentNewsResponse.data.recommended_reading
+          console.log('📰 使用当前新闻的recommended_reading数据:', newsData.length)
+        } else {
+          console.log('📰 当前新闻没有recommended_reading数据，尝试其他方式')
+        }
+      } catch (error) {
+        console.warn('获取当前新闻的recommended_reading失败:', error)
       }
-    } catch (error) {
-      // 继续其他方法
+    }
+    
+    // 如果没有获取到页面专属数据，获取推荐资讯
+    if (newsData.length === 0) {
+      try {
+        // 🔧 使用智能数据获取服务
+        const featuredResponse = await staticNewsService.getFeaturedNews()
+        if (featuredResponse && Array.isArray(featuredResponse.data) && featuredResponse.data.length > 0) {
+          newsData = featuredResponse.data
+          console.log('📰 使用全局推荐资讯:', newsData.length)
+        }
+      } catch (error) {
+        console.warn('获取推荐资讯失败:', error)
+      }
     }
     
     // 如果没有推荐资讯，获取最新资讯
     if (newsData.length === 0) {
       try {
-        const latestResponse = await $fetch('/api/data/latest-news.json')
+        // 🔧 使用智能数据获取服务
+        const latestResponse = await staticNewsService.getLatestNews()
         if (latestResponse && Array.isArray(latestResponse.data)) {
           newsData = latestResponse.data
+          console.log('📰 使用最新资讯作为后备:', newsData.length)
         }
       } catch (error) {
+        console.warn('获取最新资讯失败:', error)
         newsData = []
       }
     }
@@ -268,14 +349,16 @@ const { data, pending } = await useLazyAsyncData('news-recommendations', async (
   }
 }, {
   server: true,
-  lazy: false,
+  lazy: true,  // 🔧 改为 lazy 模式避免阻塞
   default: () => [],
-  // 🔧 关键修复：确保服务端客户端数据一致性
   key: `news-recommendations-${props.currentNewsId}-${props.category}-${props.limit}`,
   transform: (data) => {
     // 确保返回的数据格式一致
     return data || []
-  }
+  },
+  // 🔧 添加静态模式优化
+  ssr: true,
+  dedupe: 'defer'
 })
 
 // 🔍 组件挂载日志

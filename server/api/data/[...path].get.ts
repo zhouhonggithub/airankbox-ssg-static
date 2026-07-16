@@ -37,9 +37,20 @@ export default defineEventHandler(async (event) => {
     // 读取文件内容
     const content = await fs.readFile(resolvedPath, 'utf-8')
     
-    // 设置适当的Content-Type
+    // 设置适当的Content-Type和缓存策略
     setHeader(event, 'Content-Type', 'application/json')
-    setHeader(event, 'Cache-Control', 'public, max-age=3600')
+    
+    // 根据查询参数判断是否需要缓存控制
+    const query = getQuery(event)
+    if (query._t || query.nocache) {
+      // 如果有时间戳或nocache参数，则不缓存
+      setHeader(event, 'Cache-Control', 'no-cache, no-store, must-revalidate')
+      setHeader(event, 'Pragma', 'no-cache')
+      setHeader(event, 'Expires', '0')
+    } else {
+      // 正常缓存1小时
+      setHeader(event, 'Cache-Control', 'public, max-age=3600')
+    }
     
     // 直接返回JSON内容
     return JSON.parse(content)

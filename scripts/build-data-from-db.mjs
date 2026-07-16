@@ -4,15 +4,59 @@ import fs from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import Database from 'better-sqlite3'
+import { enhanceToolWithSEO, enhanceNewsWithSEO, initializeMappings } from '../utils/seoEnhancer.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const projectRoot = path.join(__dirname, '..')
+
+// HTML 实体解码函数
+function decodeHtmlEntities(text) {
+  if (!text || typeof text !== 'string') return text
+  
+  return text
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&ldquo;/g, '"')
+    .replace(/&rdquo;/g, '"')
+    .replace(/&lsquo;/g, "'")
+    .replace(/&rsquo;/g, "'")
+    .replace(/&mdash;/g, '—')
+    .replace(/&ndash;/g, '–')
+    .replace(/&hellip;/g, '…')
+}
+
+// 处理资讯内容，修复HTML实体编码问题
+function processNewsContent(news) {
+  const processed = { ...news }
+  
+  // 🔧 修复content字段的HTML实体编码问题
+  if (processed.content) {
+    processed.content = decodeHtmlEntities(processed.content)
+  }
+  
+  // 🔧 修复description字段的HTML实体编码问题
+  if (processed.description) {
+    processed.description = decodeHtmlEntities(processed.description)
+  }
+  
+  // 🔧 修复title字段的HTML实体编码问题  
+  if (processed.title) {
+    processed.title = decodeHtmlEntities(processed.title)
+  }
+  
+  return processed
+}
 const dataDir = path.join(projectRoot, 'public', 'data')
 
 // 数据库路径 - 支持环境变量
-const DB_PATH = process.env.DATABASE_PATH || 
-                '/Users/zhouhong/A.工作空间/9.项目站点/airankbox-ssg/server/ai_tools_local.db'
+const DB_PATH = process.env.DATABASE_PATH ||
+                path.join(projectRoot, 'server', 'ai_tools.db')
 
 async function ensureDir(dirPath) {
   try {
@@ -54,6 +98,18 @@ function processToolData(tool) {
   }
 }
 
+// 轻量版工具数据处理函数（用于首页，移除大字段）
+function processToolDataLight(tool) {
+  const processed = processToolData(tool)
+  // 移除重量级字段以减少首页数据大小
+  delete processed.htmlContent
+  delete processed.content
+  delete processed.description_long
+  delete processed.features
+  delete processed.pricing_info
+  return processed
+}
+
 async function generateStaticDataFromDB() {
   console.log('🚀 开始从SQLite数据库生成静态文件...\n')
 
@@ -77,6 +133,10 @@ async function generateStaticDataFromDB() {
     console.log('📊 获取角色数据...')
     const roles = db.prepare('SELECT * FROM ai_tool_roles ORDER BY sort ASC, id ASC').all()
     console.log(`  - 角色总数: ${roles.length} 个`)
+    
+    // 4. 初始化SEO映射数据
+    console.log('🔧 初始化SEO映射数据...')
+    initializeMappings(roles, categories)
 
     // 4. 获取资讯数据
     console.log('📊 获取资讯数据...')
@@ -260,7 +320,7 @@ async function generateStaticDataFromDB() {
       path.join(dataDir, 'featured-news.json'),
       {
         success: true,
-        data: featuredNews,
+        data: featuredNews.map(processNewsContent), // 🔧 处理HTML实体编码
         total: featuredNews.length,
         generated_at: new Date().toISOString()
       }
@@ -270,7 +330,7 @@ async function generateStaticDataFromDB() {
       path.join(dataDir, 'latest-news.json'),
       {
         success: true,
-        data: latestNews,
+        data: latestNews.map(processNewsContent), // 🔧 处理HTML实体编码
         total: latestNews.length,
         generated_at: new Date().toISOString()
       }
@@ -280,7 +340,7 @@ async function generateStaticDataFromDB() {
       path.join(dataDir, 'news-list.json'),
       {
         success: true,
-        data: allNews,
+        data: allNews.map(processNewsContent), // 🔧 处理HTML实体编码
         total: allNews.length,
         generated_at: new Date().toISOString()
       }
@@ -344,7 +404,7 @@ GROUP BY t.id;
       {
         success: true,
         data: {
-          tools: allToolsForHomepage.map(processToolData),
+          tools: allToolsForHomepage.map(processToolDataLight),
           categories: categories,
           news: featuredNews
         },
@@ -555,27 +615,39 @@ GROUP BY t.id;
       
       const batchPromises = batch.map(async (tool) => {
         try {
-          // 获取相似工具（基于subcategory和rolelist的相似度）- 从homepage数据源中筛选
+          // 获取相似工具（优先按category匹配，然后按subcategory和rolelist匹配）
           let similarTools = []
           
           // 从allToolsForHomepage中筛选相似工具，排除当前工具
           const candidateTools = allToolsForHomepage.filter(t => t.id !== tool.id)
           
-          // 如果当前工具有subcategory，查找有相同subcategory的工具
+          // 1. 首先按category匹配（最高优先级）
+          const categoryBasedTools = candidateTools.filter(t => {
+            return t.category === tool.category
+          })
+          
+          // 2. 然后按subcategory匹配
+          let subcategoryBasedTools = []
           if (tool.subcategory) {
             const subcategories = tool.subcategory.split(',').map(s => s.trim())
             
-            const subcategoryBasedTools = candidateTools.filter(t => {
+            subcategoryBasedTools = candidateTools.filter(t => {
               if (!t.subcategory) return false
               const tSubcategories = t.subcategory.split(',').map(s => s.trim())
               return subcategories.some(sub => tSubcategories.includes(sub))
-            }).slice(0, 10) // 取前10个
-            
-            similarTools = subcategoryBasedTools
+            })
           }
           
+          // 合并category和subcategory匹配的工具，去重
+          const categorySubcategoryTools = [
+            ...categoryBasedTools,
+            ...subcategoryBasedTools.filter(t => !categoryBasedTools.some(ct => ct.id === t.id))
+          ].slice(0, 10)
+          
+          similarTools = categorySubcategoryTools
+          
           // 如果基于subcategory找到的工具不足，补充基于rolelist的相似工具
-          if (similarTools.length < 6 && tool.rolelist) {
+          if (similarTools.length < 10 && tool.rolelist) {
             const existingIds = similarTools.map(t => t.id)
             let roleBasedTools = []
             
@@ -621,7 +693,7 @@ GROUP BY t.id;
                   } catch (e) {
                     return false
                   }
-                }).slice(0, 6 - similarTools.length)
+                }).slice(0, 10 - similarTools.length)
               }
             } catch (e) {
               console.warn(`解析rolelist失败 (${tool.id}):`, e.message)
@@ -630,24 +702,94 @@ GROUP BY t.id;
             similarTools = [...similarTools, ...roleBasedTools]
           }
           
-          // 如果还是不足6个，用同category补充
-          if (similarTools.length < 6) {
+          // 如果还是不足10个，用同category补充
+          if (similarTools.length < 10) {
             const existingIds = similarTools.map(t => t.id)
             
             const categoryBasedTools = candidateTools.filter(t => {
               return !existingIds.includes(t.id) && t.category === tool.category
-            }).slice(0, 6 - similarTools.length)
+            }).slice(0, 10 - similarTools.length)
             
             similarTools = [...similarTools, ...categoryBasedTools]
           }
           
-          // 最终限制为6个
-          similarTools = similarTools.slice(0, 6)
+          // 🔧 调整相似工具数量限制为12个，确保组件有足够的数据显示10个
+          similarTools = similarTools.slice(0, 12)
+
+          // 使用全局的轻量版工具数据处理函数
+
+          // 获取相关资讯（根据当前工具和相似工具的名称和简介单字匹配）
+          let relatedNews = []
+          
+          // 收集关键字：当前工具 + 相似工具的名称和描述
+          const toolKeywords = []
+          
+          // 添加当前工具的关键字
+          if (tool.name) {
+            toolKeywords.push(...tool.name.split(''))
+          }
+          if (tool.description) {
+            toolKeywords.push(...tool.description.split(''))
+          }
+          
+          // 添加相似工具的关键字
+          similarTools.forEach(similarTool => {
+            if (similarTool.name) {
+              toolKeywords.push(...similarTool.name.split(''))
+            }
+            if (similarTool.description) {
+              toolKeywords.push(...similarTool.description.split(''))
+            }
+          })
+          
+          if (toolKeywords.length > 0) {
+            
+            // 去重并过滤掉单字符（如标点符号、空格）
+            const uniqueKeywords = [...new Set(toolKeywords)]
+              .filter(word => word.trim().length > 0 && !/^[^\w\u4e00-\u9fa5]$/.test(word))
+            
+            if (uniqueKeywords.length > 0) {
+              // 构建匹配查询 - 查找标题中包含任意关键字的资讯
+              const keywordConditions = uniqueKeywords.slice(0, 10) // 限制关键字数量避免查询过长
+                .map(() => 'title LIKE ?').join(' OR ')
+              
+              const keywordParams = uniqueKeywords.slice(0, 10).map(word => `%${word}%`)
+              
+              try {
+                relatedNews = db.prepare(`
+                  SELECT * FROM ai_news 
+                  WHERE status = 'published' AND (${keywordConditions})
+                  ORDER BY pub_date DESC, created_at DESC 
+                  LIMIT 6
+                `).all(...keywordParams)
+              } catch (error) {
+                console.warn(`关键字匹配查询失败 (${tool.id}):`, error.message)
+              }
+            }
+          }
+          
+          // 如果没有匹配到相关资讯，使用推荐资讯
+          if (relatedNews.length === 0) {
+            try {
+              relatedNews = db.prepare(`
+                SELECT * FROM ai_news 
+                WHERE status = 'published' AND is_featured = 1 
+                ORDER BY pub_date DESC, created_at DESC 
+                LIMIT 6
+              `).all()
+            } catch (error) {
+              console.warn(`获取推荐资讯失败 (${tool.id}):`, error.message)
+              relatedNews = []
+            }
+          }
 
           const processedTool = processToolData(tool)
           
+          // 为工具添加SEO增强
+          const enhancedTool = enhanceToolWithSEO(processedTool)
+          
           const toolDetail = {
-            ...processedTool,
+            ...enhancedTool,
             screenshots: processedTool.screenshots.length > 0 ? processedTool.screenshots : [
               tool.screenshot_url || `/images/tools/screenshot-${tool.id}-1.png`,
               `/images/tools/screenshot-${tool.id}-2.png`,
@@ -667,7 +809,16 @@ GROUP BY t.id;
                 { name: '专业版', price: tool.price || 29, features: ['高级功能', '无限使用', '优先支持'] }
               ]
             },
-            similar_tools: similarTools.map(processToolData)
+            similar_tools: similarTools.map(processToolDataLight),
+            related_news: relatedNews.map(news => ({
+              id: news.id,
+              title: news.title,
+              description: news.description,
+              cover_image: news.cover_image,
+              pub_date: news.pub_date,
+              created_at: news.created_at || news.date,
+              updated_at: news.updated_at || news.created_at || news.date
+            }))
           }
 
           await writeJsonFile(
@@ -717,9 +868,29 @@ GROUP BY t.id;
             LIMIT 6
           `).all(news.id)
 
+          // 获取推荐阅读（使用推荐资讯 is_featured=1）
+          const recommendedReading = db.prepare(`
+            SELECT * FROM ai_news 
+            WHERE status = 'published' AND is_featured = 1 AND id != ?
+            ORDER BY pub_date DESC, created_at DESC 
+            LIMIT 6
+          `).all(news.id)
+
+          // 为资讯添加SEO增强
+          const enhancedNews = enhanceNewsWithSEO(processNewsContent(news))
+          
           const newsDetail = {
-            ...news,
-            related_news: relatedNews
+            ...enhancedNews, // 🔧 处理HTML实体编码并添加SEO字段
+            related_news: relatedNews.map(processNewsContent), // 🔧 处理相关资讯的HTML实体编码
+            recommended_reading: recommendedReading.map(item => processNewsContent({
+              id: item.id,
+              title: item.title,
+              description: item.description,
+              cover_image: item.cover_image,
+              pub_date: item.pub_date,
+              created_at: item.created_at || item.date,
+              updated_at: item.updated_at || item.created_at || item.date
+            }))
           }
 
           await writeJsonFile(
