@@ -162,6 +162,12 @@ export default defineNuxtConfig({
       const { execSync } = await import('child_process')
       const fs = await import('fs/promises')
       
+      // Cloudflare 构建时跳过数据生成（数据已在 Git 中）
+      if (process.env.SKIP_DATA_BUILD === 'true') {
+        console.log('⏭️ 跳过数据生成（SKIP_DATA_BUILD=true）')
+        return
+      }
+      
       // 确保public/data目录存在
       await fs.mkdir('public/data', { recursive: true }).catch(() => {})
       await fs.mkdir('public/data/tools', { recursive: true }).catch(() => {})
